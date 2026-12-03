@@ -165,13 +165,21 @@ void main() {
         _sp(1, 'Rattus', 'a', countries: 'Kenya|Egypt?'),
         _sp(2, 'Rattus', 'b', countries: 'Kenya|Kenya?|NA'),
         _sp(3, 'Rattus', 'c', countries: 'Egypt', extinct: 1),
-        // Two MDD names in one ISO country count the species once.
+        // Territories MDD lists separately are their own map regions.
         _sp(4, 'Rattus', 'd', countries: 'United States|American Samoa'),
+        // Two names for one MDD region count the species once.
+        _sp(5, 'Rattus', 'e', countries: 'Galápagos Islands|Galapagos'),
       ]);
       expect(counts.byCountry['Kenya'], (known: 2, predicted: 0));
       expect(counts.byCountry['Egypt'], (known: 0, predicted: 1));
       expect(counts.predictedRecords, 1);
-      expect(counts.byIso, {'KE': 2, 'EG': 1, 'US': 1});
+      expect(counts.byRegion, {
+        'KE': 2,
+        'EG': 1,
+        'US': 1,
+        'AS': 1,
+        'EC-GAL': 1,
+      });
       expect(counts.top(1).map((e) => (e.key, e.value)), [('Kenya', 2)]);
     });
   });

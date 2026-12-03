@@ -1,3 +1,5 @@
+import 'package:mdd/services/mdd_region_codes.g.dart';
+
 enum DistributionStatus { known, predicted }
 
 class MapCoordinate {
@@ -67,252 +69,18 @@ class DistributionMapData {
   };
 }
 
+/// Reads the MDD region map (assets/maps/mdd-regions.topo.json).
+///
+/// Every region carries `mdd_code`, the MDD region code that
+/// [mddRegionCodes] gives for an MDD country distribution name, so overseas
+/// territories and island groups listed separately in MDD (French Guiana,
+/// the Azores, the Canary Islands...) are shaded on their own.
 class TopoJsonParser {
-  static final Map<String, String> mddToIsoMap = {
-    'Ascension': 'AC',
-    'United Arab Emirates': 'AE',
-    'Afghanistan': 'AF',
-    'Antigua and Barbuda': 'AG',
-    'Anguilla': 'AI',
-    'Albania': 'AL',
-    'Armenia': 'AM',
-    'Angola': 'AO',
-    'Antarctica': 'AQ',
-    'Argentina': 'AR',
-    'American Samoa': 'US',
-    'Austria': 'AT',
-    'Australia': 'AU',
-    'Aruba': 'AW',
-    'Azerbaijan': 'AZ',
-    'Azores': 'PT',
-    'Bosnia and Herzegovina': 'BA',
-    'Barbados': 'BB',
-    'Bangladesh': 'BD',
-    'Belgium': 'BE',
-    'Burkina Faso': 'BF',
-    'Bulgaria': 'BG',
-    'Bahrain': 'BH',
-    'Burundi': 'BI',
-    'Benin': 'BJ',
-    'Saint Barthélemy': 'FR',
-    'Bermuda': 'BM',
-    'Brunei': 'BN',
-    'Bolivia': 'BO',
-    'Bonaire': 'BON',
-    'Brazil': 'BR',
-    'Bahamas': 'BS',
-    'Bhutan': 'BT',
-    'Bouvet Island': 'NO',
-    'Botswana': 'BW',
-    'Belarus': 'BY',
-    'Belize': 'BZ',
-    'Canada': 'CA',
-    'Democratic Republic of the Congo': 'CD',
-    'Central African Republic': 'CF',
-    'Republic of the Congo': 'CG',
-    'Switzerland': 'CH',
-    'Cote d\'Ivoire': 'CI',
-    'Cook Islands': 'NZ',
-    'Chile': 'CL',
-    'Cameroon': 'CM',
-    'China': 'CN',
-    'Canary Islands': 'ES',
-    'Colombia': 'CO',
-    'Cocos Islands': 'AU',
-    'Costa Rica': 'CR',
-    'Cuba': 'CU',
-    'Cape Verde': 'CV',
-    'Curaçao': 'CW',
-    'Christmas Island': 'AU',
-    'Cyprus': 'CY',
-    'Czech Republic': 'CZ',
-    'Germany': 'DE',
-    'Djibouti': 'DJ',
-    'Denmark': 'DK',
-    'Dominica': 'DM',
-    'Dominican Republic': 'DO',
-    'Algeria': 'DZ',
-    'Ecuador': 'EC',
-    'Estonia': 'EE',
-    'Egypt': 'EG',
-    'Eritrea': 'ER',
-    'Spain': 'ES',
-    'Ethiopia': 'ET',
-    'Finland': 'FI',
-    'Fiji': 'FJ',
-    'Falkland Islands': 'FK',
-    'Micronesia': 'FM',
-    'Faroe': 'FO',
-    'France': 'FR',
-    'Gabon': 'GA',
-    'United Kingdom': 'GB',
-    'Grenada': 'GD',
-    'Georgia': 'GE',
-    'French Guiana': 'FR',
-    'Ghana': 'GH',
-    'Greenland': 'GL',
-    'Gambia': 'GM',
-    'Guinea': 'GN',
-    'Guadeloupe': 'FR',
-    'Equatorial Guinea': 'GQ',
-    'Greece': 'GR',
-    'South Georgia and the South Sandwich Islands': 'GS',
-    'Guatemala': 'GT',
-    'Guam': 'US',
-    'Guinea-Bissau': 'GW',
-    'Guyana': 'GY',
-    'Honduras': 'HN',
-    'Croatia': 'HR',
-    'Haiti': 'HT',
-    'Hungary': 'HU',
-    'Indonesia': 'ID',
-    'Ireland': 'IE',
-    'Israel': 'IL',
-    'India': 'IN',
-    'Iraq': 'IQ',
-    'Iran': 'IR',
-    'Iceland': 'IS',
-    'Italy': 'IT',
-    'Jamaica': 'JM',
-    'Jordan': 'JO',
-    'Japan': 'JP',
-    'Kenya': 'KE',
-    'Kyrgyzstan': 'KG',
-    'Cambodia': 'KH',
-    'Kiribati': 'KI',
-    'Comoros': 'KM',
-    'Saint Kitts and Nevis': 'KN',
-    'North Korea': 'KP',
-    'South Korea': 'KR',
-    'Kuwait': 'KW',
-    'Cayman Islands': 'KY',
-    'Kazakhstan': 'KZ',
-    'Laos': 'LA',
-    'Lebanon': 'LB',
-    'Saint Lucia': 'LC',
-    'Liechtenstein': 'LI',
-    'Sri Lanka': 'LK',
-    'Liberia': 'LR',
-    'Lesotho': 'LS',
-    'Lithuania': 'LT',
-    'Luxembourg': 'LU',
-    'Latvia': 'LV',
-    'Libya': 'LY',
-    'Morocco': 'MA',
-    'Madeira': 'PT',
-    'Moldova': 'MD',
-    'Montenegro': 'ME',
-    'Madagascar': 'MG',
-    'Marshall Islands': 'MH',
-    'North Macedonia': 'MK',
-    'Mali': 'ML',
-    'Myanmar': 'MM',
-    'Mongolia': 'MN',
-    'Northern Marianas': 'US',
-    'Martinique': 'FR',
-    'Mauritania': 'MR',
-    'Montserrat': 'MS',
-    'Malta': 'MT',
-    'Mauritius': 'MU',
-    'Maldives': 'MV',
-    'Malawi': 'MW',
-    'Mexico': 'MX',
-    'Malaysia': 'MY',
-    'Mozambique': 'MZ',
-    'Namibia': 'NA',
-    'New Caledonia': 'NC',
-    'Niger': 'NE',
-    'Norfolk Island': 'AU',
-    'Nigeria': 'NG',
-    'Nicaragua': 'NI',
-    'Netherlands': 'NL',
-    'Norway': 'NO',
-    'Nepal': 'NP',
-    'Nauru': 'NR',
-    'Niue': 'NZ',
-    'New Zealand': 'NZ',
-    'Oman': 'OM',
-    'Panama': 'PA',
-    'Peru': 'PE',
-    'Prince Edward Islands': 'ZA',
-    'French Polynesia': 'FR',
-    'Papua New Guinea': 'PG',
-    'Philippines': 'PH',
-    'Pakistan': 'PK',
-    'Poland': 'PL',
-    'Pitcairn': 'PN',
-    'Puerto Rico': 'PR',
-    'Palestine': 'PS',
-    'Portugal': 'PT',
-    'Palau': 'PW',
-    'Paraguay': 'PY',
-    'Qatar': 'QA',
-    'Réunion': 'FR',
-    'Romania': 'RO',
-    'Serbia': 'RS',
-    'Russia': 'RU',
-    'Rwanda': 'RW',
-    'Saudi Arabia': 'SA',
-    'Saba': 'SAB',
-    'Solomon Islands': 'SB',
-    'Seychelles': 'SC',
-    'Sudan': 'SD',
-    'Sweden': 'SE',
-    'Singapore': 'SG',
-    'Saint Helena': 'SH',
-    'Slovenia': 'SI',
-    'Slovakia': 'SK',
-    'Sierra Leone': 'SL',
-    'Senegal': 'SN',
-    'Somalia': 'SO',
-    'Suriname': 'SR',
-    'South Sudan': 'SS',
-    'São Tomé and Príncipe': 'ST',
-    'Sint Eustatius': 'STE',
-    'El Salvador': 'SV',
-    'Sint Maarten': 'SX',
-    'Syria': 'SY',
-    'Eswatini': 'SZ',
-    'Turks and Caicos Islands': 'TC',
-    'Chad': 'TD',
-    'French Southern and Antarctic Lands': 'TF',
-    'Togo': 'TG',
-    'Thailand': 'TH',
-    'Tajikistan': 'TJ',
-    'Tokelau': 'NZ',
-    'East Timor': 'TL',
-    'Turkmenistan': 'TM',
-    'Tunisia': 'TN',
-    'Tonga': 'TO',
-    'Turkey': 'TR',
-    'Trinidad and Tobago': 'TT',
-    'Tuvalu': 'TV',
-    'Taiwan': 'TW',
-    'Tanzania': 'TZ',
-    'Ukraine': 'UA',
-    'Uganda': 'UG',
-    'United States': 'US',
-    'Uruguay': 'UY',
-    'Uzbekistan': 'UZ',
-    'Saint Vincent and the Grenadines': 'VC',
-    'Venezuela': 'VE',
-    'British Virgin Islands': 'VG',
-    'United States Virgin Islands': 'VI',
-    'Vietnam': 'VN',
-    'Vanuatu': 'VU',
-    'Wallis and Futuna': 'FR',
-    'Samoa': 'WS',
-    'Kosovo': 'XK',
-    'Yemen': 'YE',
-    'Mayotte': 'FR',
-    'South Africa': 'ZA',
-    'Zambia': 'ZM',
-    'Zimbabwe': 'ZW',
-  };
+  /// The TopoJSON object that holds the MDD regions.
+  static const regionsObject = 'regions';
 
-  static String? normalizeToIso(String mddName) {
-    return mddToIsoMap[mddName];
-  }
+  /// The MDD region code for an MDD country distribution name.
+  static String? mddCode(String mddName) => mddRegionCodes[mddName.trim()];
 
   static DistributionMapData parseDistribution(
     Map<String, dynamic> json,
@@ -327,25 +95,25 @@ class TopoJsonParser {
       final rawName = isPredicted
           ? country.substring(0, country.length - 1).trim()
           : country;
-      final isoCode = normalizeToIso(rawName);
-      if (isoCode == null) continue;
+      final code = mddCode(rawName);
+      if (code == null) continue;
       if (isPredicted) {
-        predictedCountries.add(isoCode);
+        predictedCountries.add(code);
       } else {
-        knownCountries.add(isoCode);
+        knownCountries.add(code);
       }
     }
     predictedCountries.removeAll(knownCountries);
 
     final loadedPolygons = <DistributionPolygon>[
-      for (final MapEntry(key: isoA2, value: shapes) in parseCountryShapes(
+      for (final MapEntry(key: code, value: shapes) in parseCountryShapes(
         json,
         {...knownCountries, ...predictedCountries},
       ).entries)
         for (final rings in shapes)
           DistributionPolygon(
             rings: rings,
-            status: knownCountries.contains(isoA2)
+            status: knownCountries.contains(code)
                 ? DistributionStatus.known
                 : DistributionStatus.predicted,
           ),
@@ -356,14 +124,13 @@ class TopoJsonParser {
     );
   }
 
-  /// Countries shaded by heatmap class, from ISO 3166-1 alpha-2 code to
-  /// class.
+  /// Regions shaded by heatmap class, from MDD region code to class.
   static DistributionMapData parseLevels(
     Map<String, dynamic> json,
     Map<String, int> levels,
   ) {
     final loadedPolygons = <DistributionPolygon>[
-      for (final MapEntry(key: isoA2, value: shapes) in parseCountryShapes(
+      for (final MapEntry(key: code, value: shapes) in parseCountryShapes(
         json,
         levels.keys.toSet(),
       ).entries)
@@ -371,7 +138,7 @@ class TopoJsonParser {
           DistributionPolygon(
             rings: rings,
             status: DistributionStatus.known,
-            level: levels[isoA2],
+            level: levels[code],
           ),
     ];
     return DistributionMapData(
@@ -380,19 +147,45 @@ class TopoJsonParser {
     );
   }
 
-  /// The polygons, each a list of rings, of every country in [isoCodes]
-  /// that the topology has, keyed by ISO 3166-1 alpha-2 code.
-  static Map<String, List<List<List<MapCoordinate>>>> parseCountryShapes(
+  /// Every region polygon as a GeoJSON FeatureCollection, for drawing the
+  /// regions as a basemap.
+  static Map<String, dynamic> regionsFeatureCollection(
     Map<String, dynamic> json,
-    Set<String> isoCodes,
-  ) {
+  ) => {
+    'type': 'FeatureCollection',
+    'features': [
+      for (final MapEntry(key: code, value: shapes) in parseCountryShapes(
+        json,
+      ).entries)
+        for (final rings in shapes)
+          {
+            'type': 'Feature',
+            'properties': {'mdd_code': code},
+            'geometry': {
+              'type': 'Polygon',
+              'coordinates': [
+                for (final ring in rings)
+                  [for (final point in ring) point.toGeoJson()],
+              ],
+            },
+          },
+    ],
+  };
+
+  /// The polygons, each a list of rings, of every region in [codes] (every
+  /// region when null) that the topology has, keyed by MDD region code.
+  /// Point markers for small islands are skipped.
+  static Map<String, List<List<List<MapCoordinate>>>> parseCountryShapes(
+    Map<String, dynamic> json, [
+    Set<String>? codes,
+  ]) {
     final shapes = <String, List<List<List<MapCoordinate>>>>{};
     if (json['type'] != 'Topology') return shapes;
 
     final objects = json['objects'];
-    if (objects is! Map || objects['countries_mdd'] is! Map) return shapes;
+    if (objects is! Map || objects[regionsObject] is! Map) return shapes;
 
-    final topologyObject = objects['countries_mdd'] as Map;
+    final topologyObject = objects[regionsObject] as Map;
     final geometries = topologyObject['geometries'];
     final topoArcs = json['arcs'];
     if (geometries is! List || topoArcs is! List) return shapes;
@@ -458,13 +251,15 @@ class TopoJsonParser {
     for (var feature in geometries) {
       if (feature is! Map) continue;
       final properties = feature['properties'] as Map? ?? const {};
-      final isoA2Value = properties['ISO_A2'];
-      if (isoA2Value is! String) continue;
-      final isoA2 = isoA2Value;
-      if (!isoCodes.contains(isoA2)) continue;
+      final code = properties['mdd_code'];
+      if (code is! String) continue;
+      if (codes != null && !codes.contains(code)) continue;
+      if (feature['type'] != 'Polygon' && feature['type'] != 'MultiPolygon') {
+        continue;
+      }
 
       final arcs = feature['arcs'];
-      final countryShapes = shapes.putIfAbsent(isoA2, () => []);
+      final countryShapes = shapes.putIfAbsent(code, () => []);
       if (feature['type'] == 'Polygon') {
         final polygon = decodePolygon(arcs);
         if (polygon != null) countryShapes.add(polygon);

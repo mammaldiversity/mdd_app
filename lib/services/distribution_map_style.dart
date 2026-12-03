@@ -103,7 +103,7 @@ class DistributionMapStyleService {
     sources[naturalEarthSourceId] = {
       'type': 'geojson',
       'data': await loadNaturalEarthGeoJson(),
-      'attribution': 'Natural Earth',
+      'attribution': mddMapAttribution,
     };
     style['sources'] = sources;
     final layers = _layers(style);

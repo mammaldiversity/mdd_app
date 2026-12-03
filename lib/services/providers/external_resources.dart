@@ -1,11 +1,9 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:mdd/services/crossref_cache.dart';
 import 'package:mdd/services/external_resources.dart';
 import 'package:mdd/services/topojson_parser.dart';
+import 'package:mdd/services/natural_earth.dart';
 
 final httpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
@@ -113,9 +111,6 @@ final distributionOverlayProvider = FutureProvider.autoDispose
       if (countryDistribution.isEmpty || countryDistribution == 'NA') {
         return null;
       }
-      final source = await rootBundle.loadString(
-        'assets/data/countries.geojson',
-      );
-      final topology = Map<String, dynamic>.from(jsonDecode(source) as Map);
+      final topology = await loadMddRegionTopology();
       return TopoJsonParser.parseDistribution(topology, countryDistribution);
     });

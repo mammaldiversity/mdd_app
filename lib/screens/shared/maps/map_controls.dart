@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mdd/services/natural_earth.dart';
 
 /// Zoom in, zoom out and recenter buttons overlaid on a map.
 class MapControls extends StatelessWidget {
@@ -72,4 +73,17 @@ class RecenterHint extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Credits the MDD region shapes under a map that draws them.
+class MddMapSource extends StatelessWidget {
+  const MddMapSource({super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Map regions: $mddMapAttribution.',
+    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
 }

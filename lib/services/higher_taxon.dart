@@ -234,14 +234,14 @@ class HigherTaxonStats {
 class CountrySpeciesCounts {
   const CountrySpeciesCounts({
     required this.byCountry,
-    required this.byIso,
+    required this.byRegion,
     required this.predictedRecords,
   });
 
   factory CountrySpeciesCounts.fromRows(Iterable<TaxonomyData> rows) {
     final known = <String, int>{};
     final predicted = <String, int>{};
-    final byIso = <String, int>{};
+    final byRegion = <String, int>{};
     int predictedRecords = 0;
     for (final row in rows) {
       if (row.extinct == 1) continue;
@@ -264,14 +264,13 @@ class CountrySpeciesCounts {
         predicted[name] = (predicted[name] ?? 0) + 1;
       }
       predictedRecords += predictedNames.length;
-      // A species counts once in a country made of several MDD names, such
-      // as American Samoa in the United States.
-      final isoCodes = {
+      // A species counts once in a region known by several MDD names.
+      final regionCodes = {
         for (final name in {...knownNames, ...predictedNames})
-          ?TopoJsonParser.normalizeToIso(name),
+          ?TopoJsonParser.mddCode(name),
       };
-      for (final iso in isoCodes) {
-        byIso[iso] = (byIso[iso] ?? 0) + 1;
+      for (final code in regionCodes) {
+        byRegion[code] = (byRegion[code] ?? 0) + 1;
       }
     }
     return CountrySpeciesCounts(
@@ -279,7 +278,7 @@ class CountrySpeciesCounts {
         for (final name in {...known.keys, ...predicted.keys})
           name: (known: known[name] ?? 0, predicted: predicted[name] ?? 0),
       },
-      byIso: byIso,
+      byRegion: byRegion,
       predictedRecords: predictedRecords,
     );
   }
@@ -287,14 +286,13 @@ class CountrySpeciesCounts {
   /// Species per MDD country name, confirmed and predicted.
   final Map<String, ({int known, int predicted})> byCountry;
 
-  /// Species per ISO 3166-1 alpha-2 code, confirmed and predicted, for the
-  /// map.
-  final Map<String, int> byIso;
+  /// Species per MDD region code, confirmed and predicted, for the map.
+  final Map<String, int> byRegion;
 
   /// Species and country pairs that are predicted only.
   final int predictedRecords;
 
-  bool get isEmpty => byIso.isEmpty;
+  bool get isEmpty => byRegion.isEmpty;
 
   /// The [count] countries with the most species, most first.
   List<MapEntry<String, int>> top(int count) {
@@ -347,9 +345,11 @@ class SpeciesCountScale {
 /// Country shapes for a higher taxon's heatmap, shaded by [scale].
 class CountryHeatmap {
   CountryHeatmap({required this.counts, required Map<String, dynamic> topology})
-    : scale = SpeciesCountScale.forMax(counts.byIso.values.fold(0, math.max)) {
+    : scale = SpeciesCountScale.forMax(
+        counts.byRegion.values.fold(0, math.max),
+      ) {
     data = TopoJsonParser.parseLevels(topology, {
-      for (final MapEntry(key: iso, value: n) in counts.byIso.entries)
+      for (final MapEntry(key: iso, value: n) in counts.byRegion.entries)
         iso: scale.levelOf(n),
     });
   }

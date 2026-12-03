@@ -494,6 +494,11 @@ class GbifOccurrenceView extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     const RecenterHint(subject: 'Records'),
+                    if (distribution.asData?.value?.polygons.isNotEmpty ??
+                        false) ...[
+                      const SizedBox(height: 2),
+                      const MddMapSource(),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 8),

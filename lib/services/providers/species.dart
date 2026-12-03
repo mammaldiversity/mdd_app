@@ -11,6 +11,7 @@ import 'package:mdd/services/higher_taxon.dart';
 import 'package:mdd/services/rule_filter.dart';
 import 'package:mdd/services/providers/database.dart';
 import 'package:mdd/services/taxon_tree.dart';
+import 'package:mdd/services/natural_earth.dart';
 
 final searchDatabaseProvider =
     AsyncNotifierProvider<SearchDatabase, List<MainTaxonomyData>>(
@@ -288,11 +289,8 @@ final higherTaxonImagesProvider =
 final higherTaxonHeatmapProvider = FutureProvider.autoDispose
     .family<CountryHeatmap, TaxonKey>((ref, taxon) async {
       final data = await ref.watch(higherTaxonProvider(taxon).future);
-      final source = await rootBundle.loadString(
-        'assets/data/countries.geojson',
-      );
       return CountryHeatmap(
         counts: CountrySpeciesCounts.fromRows(data.rows),
-        topology: Map<String, dynamic>.from(jsonDecode(source) as Map),
+        topology: await loadMddRegionTopology(),
       );
     });

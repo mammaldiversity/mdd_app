@@ -3,12 +3,39 @@ import 'package:mdd/services/topojson_parser.dart';
 
 void main() {
   group('TopoJsonParser', () {
-    test('normalizeToIso maps known names', () {
-      expect(TopoJsonParser.normalizeToIso('Bolivia'), 'BO');
-      expect(TopoJsonParser.normalizeToIso('United States'), 'US');
-      expect(TopoJsonParser.normalizeToIso('Somalia'), 'SO');
-      expect(TopoJsonParser.normalizeToIso('Ascension'), 'AC');
-      expect(TopoJsonParser.normalizeToIso('Unknown Country'), isNull);
+    test('mddCode maps MDD names to MDD region codes', () {
+      expect(TopoJsonParser.mddCode('Bolivia'), 'BO');
+      expect(TopoJsonParser.mddCode('United States'), 'US');
+      expect(TopoJsonParser.mddCode('Somalia'), 'SO');
+      expect(TopoJsonParser.mddCode('Ascension'), 'AC');
+      expect(TopoJsonParser.mddCode('Taiwan'), 'TW');
+      // Territories listed separately in MDD keep their own region.
+      expect(TopoJsonParser.mddCode('French Guiana'), 'GF');
+      expect(TopoJsonParser.mddCode('Canary Islands'), 'CNY');
+      expect(TopoJsonParser.mddCode('Galápagos Islands'), 'EC-GAL');
+      expect(TopoJsonParser.mddCode('Andaman and Nicobar Islands'), 'IN-ANI');
+      expect(TopoJsonParser.mddCode('Unknown Country'), isNull);
+    });
+
+    test('skips point markers and lists every region', () {
+      final topology = _topology();
+      ((topology['objects'] as Map)['regions'] as Map)['geometries'].add({
+        'type': 'Point',
+        'coordinates': [0, 0],
+        'properties': {'mdd_code': 'US', 'marker': true},
+      });
+      expect(
+        TopoJsonParser.parseDistribution(topology, 'United States').polygons,
+        hasLength(1),
+      );
+      final collection = TopoJsonParser.regionsFeatureCollection(topology);
+      expect(
+        [
+          for (final feature in collection['features'] as List)
+            ((feature as Map)['properties'] as Map)['mdd_code'],
+        ],
+        ['US', 'MX'],
+      );
     });
 
     test('parses known and predicted countries with known precedence', () {
@@ -48,7 +75,7 @@ void main() {
               [0],
               [1],
             ],
-            'properties': {'ISO_A2': 'US'},
+            'properties': {'mdd_code': 'US'},
           },
         ],
         arcs: [
@@ -94,7 +121,7 @@ void main() {
                 [1],
               ],
             ],
-            'properties': {'ISO_A2': 'US'},
+            'properties': {'mdd_code': 'US'},
           },
         ],
       );
@@ -116,7 +143,7 @@ void main() {
             'arcs': [
               [-1],
             ],
-            'properties': {'ISO_A2': 'US'},
+            'properties': {'mdd_code': 'US'},
           },
         ],
         arcs: [
@@ -170,7 +197,7 @@ Map<String, dynamic> _topology({
 }) => {
   'type': 'Topology',
   'objects': {
-    'countries_mdd': {
+    'regions': {
       'type': 'GeometryCollection',
       'geometries':
           geometries ??
@@ -180,14 +207,14 @@ Map<String, dynamic> _topology({
               'arcs': [
                 [0],
               ],
-              'properties': {'ISO_A2': 'US'},
+              'properties': {'mdd_code': 'US'},
             },
             {
               'type': 'Polygon',
               'arcs': [
                 [1],
               ],
-              'properties': {'ISO_A2': 'MX'},
+              'properties': {'mdd_code': 'MX'},
             },
           ],
     },

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mdd/services/distribution_map_style.dart';
 import 'package:mdd/services/topojson_parser.dart';
+import 'package:mdd/services/natural_earth.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -123,7 +124,7 @@ void main() {
         (style['sources']
                 as Map)[DistributionMapStyleService.naturalEarthSourceId]
             as Map;
-    expect(source['attribution'], 'Natural Earth');
+    expect(source['attribution'], mddMapAttribution);
   });
 }
 

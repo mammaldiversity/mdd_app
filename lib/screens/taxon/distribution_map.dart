@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' as flutter_map;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' as latlong;
@@ -97,8 +94,12 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: RecenterHint(),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: MddMapSource(),
           ),
         ],
       ),
@@ -131,10 +132,7 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
       _isLoading = true;
     });
     try {
-      final source = await rootBundle.loadString(
-        'assets/data/countries.geojson',
-      );
-      final topology = Map<String, dynamic>.from(jsonDecode(source) as Map);
+      final topology = await loadMddRegionTopology();
       final data = TopoJsonParser.parseDistribution(
         topology,
         requestedDistribution!,
@@ -557,7 +555,7 @@ class _MapAttribution extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Text(
             isNaturalEarth
-                ? 'Natural Earth'
+                ? 'Natural Earth (modified)'
                 : '© OpenStreetMap contributors · OpenFreeMap',
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -583,7 +581,7 @@ class _OfflineMapNotice extends StatelessWidget {
         const Icon(Icons.cloud_off_outlined, size: 18),
         const SizedBox(width: 6),
         Text(
-          'Natural Earth · offline',
+          'Natural Earth (modified) · offline',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         IconButton(
