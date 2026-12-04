@@ -8,8 +8,11 @@ A cross-platform application to compliment the Mammal Diversity Database. It fea
 
 ## What's new
 
-- Add the October 2026 release of the Mammal Image Library (MIL v2026-10-31.2).
-- Improve the GBIF occurrence map.
+- Add the November 2026 release of the Mammal Image Library (MIL v2026-11-30).
+- Label hybrid and possible hybrid images.
+- View maps full screen.
+- Add a home button to taxon, statistic, and country pages.
+- Fix map fitting on iOS and launch issues on Android.
 
 ## Installation
 

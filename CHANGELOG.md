@@ -2,16 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.7.0] 2026-12-04
 
 ### Added
 
 - Add the November 2026 release of the Mammal Image Library (MIL v2026-11-30).
 - Label hybrid images. Images MIL names as a cross now appear on both parent species' pages and in the gallery, marked "Hybrid"; images that may be hybrids are marked "Possible hybrid". The gallery has a Hybrids filter.
 - Add a home button to higher taxon, species, statistic table, and country pages to return to the home screen from deep links.
+- Add a full screen button to the distribution, species by country, and GBIF occurrence maps.
 
 ### Fixed
 
+- Fit maps to the range or records when they open on iOS, instead of showing the whole world until recentered.
 - Show "Mammal Diversity" as the app name on macOS.
 - Fix a crash on launch on Android.
 - Fix layout errors on the setup screen on Android.
