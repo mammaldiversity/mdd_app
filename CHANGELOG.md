@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- Tap an order, family, or genus in the Explore list view to open its page. The arrow button is removed.
+
 ## [1.7.0] 2026-12-04
 
 ### Added

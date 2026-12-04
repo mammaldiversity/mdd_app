@@ -14,6 +14,7 @@ import 'package:mdd/screens/shared/info_card.dart';
 import 'package:mdd/screens/explore/tree_view.dart';
 import 'package:mdd/services/providers/settings.dart';
 import 'package:mdd/services/taxon_tree.dart';
+import 'package:mdd/services/higher_taxon.dart';
 import 'package:mdd/screens/shared/home_button.dart';
 
 class ExploreSpecies extends ConsumerStatefulWidget {
@@ -291,8 +292,10 @@ class _ListContent extends ConsumerWidget {
 String _speciesCountLabel(int count) =>
     count == 1 ? '1 species' : '$count species';
 
-/// An [ExpansionTile] whose open state is stored in [expandedTaxaProvider],
-/// so it survives switching views and responds to expand/collapse all.
+/// An expandable taxon tile whose open state is stored in
+/// [expandedTaxaProvider], so it survives switching views and responds to
+/// expand/collapse all. Tapping the tile opens the taxon's page; the
+/// chevron button expands or collapses its children.
 class _SyncedExpansionTile extends ConsumerWidget {
   const _SyncedExpansionTile({
     required this.taxonKey,
@@ -308,7 +311,7 @@ class _SyncedExpansionTile extends ConsumerWidget {
 
   final String taxonKey;
 
-  /// The taxon this tile groups, for its "open page" button.
+  /// The taxon this tile groups, opened when the tile is tapped.
   final TaxonRank rank;
   final String name;
   final Color iconColor;
@@ -323,46 +326,47 @@ class _SyncedExpansionTile extends ConsumerWidget {
     final isExpanded = ref.watch(
       expandedTaxaProvider.select((state) => state.keys.contains(taxonKey)),
     );
-    final generation = ref.watch(
-      expandedTaxaProvider.select((state) => state.generation),
-    );
-    return ExpansionTile(
-      key: ValueKey('$taxonKey#$generation'),
-      initiallyExpanded: isExpanded,
-      onExpansionChanged: (value) =>
-          ref.read(expandedTaxaProvider.notifier).setExpanded(taxonKey, value),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      iconColor: iconColor,
-      collapsedIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
-      tilePadding: tilePadding,
-      leading: leading,
-      title: title,
-      subtitle: subtitle,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: 'Open ${rank.label.toLowerCase()} page',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-            icon: const Icon(Icons.arrow_forward, size: 20),
-            onPressed: () => openHigherTaxonPage(context, rank, name),
-          ),
-          AnimatedRotation(
-            turns: isExpanded ? 0.5 : 0,
-            duration: const Duration(milliseconds: 200),
-            child: Icon(
-              Icons.expand_more,
-              color: isExpanded
-                  ? iconColor
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
+    void toggle() => ref
+        .read(expandedTaxaProvider.notifier)
+        .setExpanded(taxonKey, !isExpanded);
+    // "incertae sedis" has no page; tapping it just toggles.
+    final hasPage = !isPlaceholderTaxon(name);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          contentPadding: tilePadding,
+          leading: leading,
+          title: title,
+          subtitle: subtitle,
+          onTap: hasPage
+              ? () => openHigherTaxonPage(context, rank, name)
+              : toggle,
+          trailing: IconButton(
+            tooltip: isExpanded ? 'Collapse $name' : 'Expand $name',
+            onPressed: toggle,
+            icon: AnimatedRotation(
+              turns: isExpanded ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(
+                Icons.expand_more,
+                color: isExpanded
+                    ? iconColor
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ],
-      ),
-      children: children,
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topCenter,
+          child: isExpanded
+              ? Column(mainAxisSize: MainAxisSize.min, children: children)
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
     );
   }
 }
