@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' as latlong;
 import 'package:maplibre/maplibre.dart';
 import 'package:mdd/screens/shared/card.dart';
+import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
 import 'package:mdd/screens/shared/maps/map_controls.dart';
 import 'package:mdd/screens/shared/maps/maplibre_camera_readiness.dart';
 import 'package:mdd/screens/shared/maps/maplibre_gesture_surface.dart';
@@ -76,22 +77,7 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
           if (hasPredicted) ...[
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 16,
-                runSpacing: 8,
-                children: [
-                  _LegendItem(
-                    color: DistributionMapStyleService.knownColor,
-                    text: 'Known',
-                  ),
-                  _LegendItem(
-                    color: DistributionMapStyleService.predictedColor,
-                    text: 'Predicted distribution',
-                    borderColor:
-                        DistributionMapStyleService.predictedOutlineColor,
-                  ),
-                ],
-              ),
+              child: _DistributionLegend(),
             ),
             const SizedBox(height: 12),
           ],
@@ -99,7 +85,7 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
             height: 300,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: _buildViewport(),
+              child: _buildViewport(hasPredicted: hasPredicted),
             ),
           ),
           const Padding(
@@ -115,14 +101,17 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
     );
   }
 
-  Widget _buildViewport() {
+  Widget _buildViewport({required bool hasPredicted}) {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
       return const _MapMessage('Unable to load the distribution map.');
     }
     final data = _data;
     if (data == null) return const SizedBox.shrink();
-    return DistributionMapView(data: data);
+    return FullscreenMap(
+      legend: hasPredicted ? const _DistributionLegend() : null,
+      child: DistributionMapView(data: data),
+    );
   }
 
   Future<void> _loadDistribution() async {
@@ -261,20 +250,28 @@ class _MapLibreViewportState extends State<_MapLibreViewport> {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      MapLibreMap(
-        gestureRecognizers: {...mapLibreGestureRecognizers()},
-        options: _options,
-        onMapCreated: (controller) {
-          if (!mounted) return;
-          _controller = controller;
-          _readiness.markMapCreated();
-          _initializeCamera();
-        },
-        onStyleLoaded: (_) {
-          _readiness.markStyleLoaded();
-          _initializeCamera();
-        },
-        children: const [Positioned.fill(child: MapLibreGestureSurface())],
+      Listener(
+        onPointerDown: (_) => _readiness.markUserInteracted(),
+        child: MapLibreMap(
+          gestureRecognizers: {...mapLibreGestureRecognizers()},
+          options: _options,
+          onEvent: (event) {
+            if (event is MapEventIdle && _readiness.claimIdleCamera()) {
+              _fitDistribution();
+            }
+          },
+          onMapCreated: (controller) {
+            if (!mounted) return;
+            _controller = controller;
+            _readiness.markMapCreated();
+            _initializeCamera();
+          },
+          onStyleLoaded: (_) {
+            _readiness.markStyleLoaded();
+            _initializeCamera();
+          },
+          children: const [Positioned.fill(child: MapLibreGestureSurface())],
+        ),
       ),
       Positioned(
         left: 8,
@@ -640,6 +637,24 @@ class _MapMessage extends StatelessWidget {
         child: Text(message, textAlign: TextAlign.center),
       ),
     ),
+  );
+}
+
+class _DistributionLegend extends StatelessWidget {
+  const _DistributionLegend();
+
+  @override
+  Widget build(BuildContext context) => const Wrap(
+    spacing: 16,
+    runSpacing: 8,
+    children: [
+      _LegendItem(color: DistributionMapStyleService.knownColor, text: 'Known'),
+      _LegendItem(
+        color: DistributionMapStyleService.predictedColor,
+        text: 'Predicted distribution',
+        borderColor: DistributionMapStyleService.predictedOutlineColor,
+      ),
+    ],
   );
 }
 

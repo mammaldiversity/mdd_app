@@ -169,20 +169,28 @@ class _GbifMapLibreViewportState extends State<_GbifMapLibreViewport> {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      MapLibreMap(
-        gestureRecognizers: {...mapLibreGestureRecognizers()},
-        options: _options,
-        onMapCreated: (controller) {
-          if (!mounted) return;
-          _controller = controller;
-          _readiness.markMapCreated();
-          _initializeCamera();
-        },
-        onStyleLoaded: (_) {
-          _readiness.markStyleLoaded();
-          _initializeCamera();
-        },
-        children: const [Positioned.fill(child: MapLibreGestureSurface())],
+      Listener(
+        onPointerDown: (_) => _readiness.markUserInteracted(),
+        child: MapLibreMap(
+          gestureRecognizers: {...mapLibreGestureRecognizers()},
+          options: _options,
+          onEvent: (event) {
+            if (event is MapEventIdle && _readiness.claimIdleCamera()) {
+              _fitRecords();
+            }
+          },
+          onMapCreated: (controller) {
+            if (!mounted) return;
+            _controller = controller;
+            _readiness.markMapCreated();
+            _initializeCamera();
+          },
+          onStyleLoaded: (_) {
+            _readiness.markStyleLoaded();
+            _initializeCamera();
+          },
+          children: const [Positioned.fill(child: MapLibreGestureSurface())],
+        ),
       ),
       Positioned(
         left: 8,

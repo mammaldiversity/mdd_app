@@ -23,4 +23,24 @@ void main() {
     expect(readiness.claimInitialCamera(), isTrue);
     expect(readiness.takePendingReset(), isTrue);
   });
+
+  test('camera fits again once on the first idle', () {
+    final readiness = MapLibreCameraReadiness();
+
+    expect(readiness.claimIdleCamera(), isFalse);
+    readiness
+      ..markMapCreated()
+      ..markStyleLoaded();
+    expect(readiness.claimIdleCamera(), isTrue);
+    expect(readiness.claimIdleCamera(), isFalse);
+  });
+
+  test('camera stays where the reader moved it', () {
+    final readiness = MapLibreCameraReadiness()
+      ..markMapCreated()
+      ..markStyleLoaded()
+      ..markUserInteracted();
+
+    expect(readiness.claimIdleCamera(), isFalse);
+  });
 }

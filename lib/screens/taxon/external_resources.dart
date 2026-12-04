@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mdd/screens/home/stats.dart';
+import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
 import 'package:mdd/screens/shared/maps/map_controls.dart';
 import 'package:mdd/screens/shared/card.dart';
 import 'package:mdd/screens/taxon/gbif_map.dart';
@@ -449,6 +450,10 @@ class GbifOccurrenceView extends ConsumerWidget {
             final distribution = ref.watch(
               distributionOverlayProvider(countryDistribution ?? ''),
             );
+            final legend = GbifMapLegend(
+              hasDistribution:
+                  distribution.asData?.value?.polygons.isNotEmpty ?? false,
+            );
             return ListView(
               shrinkWrap: true,
               children: [
@@ -466,23 +471,25 @@ class GbifOccurrenceView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 _MapPanel(
-                  legend: GbifMapLegend(
-                    hasDistribution:
-                        distribution.asData?.value?.polygons.isNotEmpty ??
-                        false,
-                  ),
+                  legend: legend,
                   // The outlines are a local asset, so waiting for them
                   // costs nothing and saves rebuilding the map style.
                   map: distribution.when(
-                    data: (data) => GbifDensityMap(
-                      taxonKey: summary.taxonKey,
-                      extent: summary.extent,
-                      distribution: data,
+                    data: (data) => FullscreenMap(
+                      legend: legend,
+                      child: GbifDensityMap(
+                        taxonKey: summary.taxonKey,
+                        extent: summary.extent,
+                        distribution: data,
+                      ),
                     ),
                     loading: () => const _ResourceLoading(),
-                    error: (_, _) => GbifDensityMap(
-                      taxonKey: summary.taxonKey,
-                      extent: summary.extent,
+                    error: (_, _) => FullscreenMap(
+                      legend: legend,
+                      child: GbifDensityMap(
+                        taxonKey: summary.taxonKey,
+                        extent: summary.extent,
+                      ),
                     ),
                   ),
                   notes: [

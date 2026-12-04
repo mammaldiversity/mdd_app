@@ -7,6 +7,7 @@ import 'package:mdd/screens/home/stats.dart';
 import 'package:mdd/screens/search/fields.dart';
 import 'package:mdd/screens/shared/card.dart';
 import 'package:mdd/screens/shared/loadings.dart';
+import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
 import 'package:mdd/screens/shared/maps/map_controls.dart';
 import 'package:mdd/screens/statistics/chart_palette.dart';
 import 'package:mdd/screens/taxon/distribution_map.dart';
@@ -461,36 +462,37 @@ class _SpeciesHeatmapCard extends ConsumerWidget {
     final TextStyle? muted = textTheme.bodySmall?.copyWith(
       color: colorScheme.onSurfaceVariant,
     );
+    final legend = Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text('Species per country', style: muted),
+        for (int level = 0; level < scale.levels; level++)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: colors[level],
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: colors.last, width: 0.5),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(scale.label(level), style: textTheme.bodySmall),
+            ],
+          ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('Species per country', style: muted),
-              for (int level = 0; level < scale.levels; level++)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: colors[level],
-                        borderRadius: BorderRadius.circular(3),
-                        border: Border.all(color: colors.last, width: 0.5),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(scale.label(level), style: textTheme.bodySmall),
-                  ],
-                ),
-            ],
-          ),
+          child: legend,
         ),
         const SizedBox(height: 12),
         // No wider than 2:1, the shape of the inhabited world, so a taxon
@@ -503,9 +505,12 @@ class _SpeciesHeatmapCard extends ConsumerWidget {
               height: mapHeight,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: DistributionMapView(
-                  data: heatmap.data,
-                  levelColors: colors,
+                child: FullscreenMap(
+                  legend: legend,
+                  child: DistributionMapView(
+                    data: heatmap.data,
+                    levelColors: colors,
+                  ),
                 ),
               ),
             ),
