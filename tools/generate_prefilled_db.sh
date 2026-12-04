@@ -29,7 +29,10 @@ if [ "$OFFLINE" -eq 0 ]; then
 fi
 
 echo "--> Installing Rust CLI (rust_lib_mdd)..."
-cargo install --path rust --force
+# Run from rust/ so rustup picks up rust/rust-toolchain.toml; rustup resolves
+# the toolchain from the working directory, not from --path. Without this, a
+# rustup with no default toolchain (as in the snap build) has nothing to run.
+(cd rust && cargo install --path . --force)
 
 if [ -z "$MIL_PATH" ]; then
     # Version sort so that e.g. mil-v2026-10-31.2 wins over mil-v2026-10-31.

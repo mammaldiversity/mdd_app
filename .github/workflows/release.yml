@@ -83,13 +83,6 @@ jobs:
         run: |
           flutter build windows --release
 
-      # Builds the snap from source in its own environment (fetching the
-      # latest data itself); it does not use the bundle built above.
-      - name: Build Snap
-        if: ${{ runner.os == 'Linux' }}
-        id: snap
-        uses: snapcore/action-build@v1
-
       - name: Compress Linux
         if: ${{ runner.os == 'Linux' }}
         run: |
@@ -117,6 +110,5 @@ jobs:
           body_path: release_notes.md
           files: |
             mdd-Linux-x86_64.tar.gz
-            mammal-diversity_*.snap
             mdd-Windows-x86_64.zip
           fail_on_unmatched_files: false
