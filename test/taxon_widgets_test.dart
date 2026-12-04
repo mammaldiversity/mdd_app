@@ -308,6 +308,19 @@ void main() {
       expect(find.text('Distribution Map'), findsNothing);
     });
 
+    testWidgets('Shows domesticated text instead of a map', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _mapTestApp(const DistributionMap(countryDistribution: 'Domesticated')),
+      );
+      await tester.pump();
+      expect(find.text('Distribution Map'), findsOneWidget);
+      expect(find.text('Domesticated'), findsOneWidget);
+      expect(find.byType(DistributionMapView), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
     testWidgets('Renders map when countryDistribution has value', (
       WidgetTester tester,
     ) async {

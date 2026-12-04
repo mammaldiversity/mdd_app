@@ -32,9 +32,17 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
   Object? _error;
   bool _isLoading = true;
 
+  /// MDD lists domesticated species' distribution as "Domesticated" rather
+  /// than countries, so there is no range to map.
+  bool get _isDomesticated =>
+      widget.countryDistribution?.trim().toLowerCase() == 'domesticated';
+
   bool get _hasDistribution {
     final value = widget.countryDistribution;
-    return value != null && value.isNotEmpty && value != 'NA';
+    return value != null &&
+        value.isNotEmpty &&
+        value != 'NA' &&
+        !_isDomesticated;
   }
 
   @override
@@ -53,6 +61,7 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isDomesticated) return const _DomesticatedDistribution();
     if (!_hasDistribution) return const SizedBox.shrink();
 
     final hasPredicted = widget.countryDistribution!.contains('?');
@@ -593,6 +602,28 @@ class _OfflineMapNotice extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The distribution panel for a domesticated species, which has no native
+/// range to map.
+class _DomesticatedDistribution extends StatelessWidget {
+  const _DomesticatedDistribution();
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonCard(
+      title: 'Distribution Map',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        child: Center(
+          child: Text(
+            'Domesticated',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _MapMessage extends StatelessWidget {
