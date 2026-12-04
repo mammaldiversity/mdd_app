@@ -59,9 +59,15 @@ parts:
       craftctl set version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' "$CRAFT_PART_SRC/pubspec.yaml")"
     override-build: |
       if ! command -v rustup >/dev/null 2>&1; then
-        # The toolchain itself comes from rust/rust-toolchain.toml.
         curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
       fi
+      # Make the channel pinned in rust/rust-toolchain.toml the default, so
+      # cargo works from any directory (the generator script and the Flutter
+      # native assets hook both call it). Without a default, rustup refuses
+      # to run cargo outside rust/.
+      RUST_CHANNEL="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust/rust-toolchain.toml)"
+      rustup toolchain install "$RUST_CHANNEL" --profile minimal
+      rustup default "$RUST_CHANNEL"
       # Fetches the latest MDD.zip and MIL release, then generates mdd.db,
       # mil.json, MIL images and data_version.json under assets/.
       ./tools/generate_prefilled_db.sh
