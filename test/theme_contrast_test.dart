@@ -10,6 +10,11 @@ double _contrast(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
+Color _hybridNoteBackground(ColorScheme s) => Color.alphaBlend(
+  s.tertiaryContainer.withAlpha(110),
+  Color.alphaBlend(s.tertiary.withAlpha(32), s.surface),
+);
+
 /// Contrast floors for theme color pairs the app relies on, so a theme change
 /// cannot silently reintroduce a WCAG 2.1 AA failure.
 void main() {
@@ -35,6 +40,11 @@ void main() {
           s.surfaceContainerLow,
         ),
         'error on surface': (s.error, s.surface),
+        // The species-page hybrid note: a translucent tertiaryContainer over
+        // the MIL metadata panel (tertiary at alpha 32) over the surface.
+        'hybrid note link on the note': (s.primary, _hybridNoteBackground(s)),
+        'hybrid note text on the note': (s.onSurface, _hybridNoteBackground(s)),
+        'hybrid badge label': (s.onTertiaryContainer, s.tertiaryContainer),
       };
       for (final entry in textPairs.entries) {
         test('${entry.key} clears 4.5:1', () {

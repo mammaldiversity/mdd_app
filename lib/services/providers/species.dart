@@ -172,23 +172,11 @@ final speciesMilImagesProvider =
       ).getMilImagesForSpecies(mddId);
     });
 
-final milDataProvider =
-    AsyncNotifierProvider<MilDataNotifier, List<db.MilDataData>>(
-      () => MilDataNotifier(),
-      dependencies: [currentMddIDProvider],
-    );
-
-class MilDataNotifier extends AsyncNotifier<List<db.MilDataData>> {
-  Future<List<db.MilDataData>> _fetch() async {
-    final int mddID = ref.watch(currentMddIDProvider);
-    return await MddQuery(ref.watch(databaseProvider)).retrieveMilData(mddID);
-  }
-
-  @override
-  FutureOr<List<db.MilDataData>> build() async {
-    return await _fetch();
-  }
-}
+/// Parent species of a cross hybrid MIL image.
+final hybridParentsProvider =
+    FutureProvider.family<List<db.TaxonomyData>, String>((ref, milId) async {
+      return MddQuery(ref.watch(databaseProvider)).getHybridParents(milId);
+    });
 
 final randomMilImagesProvider =
     FutureProvider<List<RandomMilImagesWithTaxonomyResult>>((ref) async {

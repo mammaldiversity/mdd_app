@@ -2,10 +2,9 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/gallery/mil_full_screen_view.dart';
+import 'package:mdd/screens/shared/hybrid_badge.dart';
 import 'package:mdd/screens/shared/loadings.dart';
 import 'package:mdd/services/app_services.dart';
-import 'package:mdd/services/database/database.dart'
-    hide RandomMilImagesWithTaxonomyResult;
 import 'package:mdd/services/database/mdd_query.dart';
 import 'package:mdd/services/essential_url.dart';
 import 'package:mdd/services/providers/species.dart';
@@ -15,12 +14,13 @@ class MilImagesWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final int mddId = ref.watch(currentMddIDProvider);
     return ref
-        .watch(milDataProvider)
+        .watch(speciesMilImagesProvider(mddId))
         .when(
-          data: (List<MilDataData> data) {
+          data: (List<RandomMilImagesWithTaxonomyResult> data) {
             if (data.isEmpty) return const SizedBox.shrink();
-            return MilImagesViewer(data: data);
+            return MilImagesViewer(data: data, mddId: mddId);
           },
           loading: () => const SimpleLoadingOnly(),
           error: (error, stackTrace) => Text('Error loading images: $error'),
@@ -29,9 +29,14 @@ class MilImagesWidget extends ConsumerWidget {
 }
 
 class MilImagesViewer extends ConsumerStatefulWidget {
-  const MilImagesViewer({super.key, required this.data});
+  const MilImagesViewer({super.key, required this.data, this.mddId});
 
-  final List<MilDataData> data;
+  /// The species' own images, followed by images of crosses it is a parent
+  /// of.
+  final List<RandomMilImagesWithTaxonomyResult> data;
+
+  /// The species page this is shown on.
+  final int? mddId;
 
   @override
   ConsumerState<MilImagesViewer> createState() => _MilImagesViewerState();
@@ -54,38 +59,12 @@ class _MilImagesViewerState extends ConsumerState<MilImagesViewer> {
   }
 
   void _openFullScreenView() {
-    final taxon = ref.read(taxonDataProvider).value;
-    final initialImages = widget.data
-        .map(
-          (mil) => RandomMilImagesWithTaxonomyResult(
-            milId: mil.milId,
-            mddId: mil.mddId,
-            description: mil.description,
-            photographer: mil.photographer,
-            location: mil.location,
-            distribution: mil.distribution,
-            dateTaken: mil.dateTaken,
-            orientation: mil.orientation,
-            isUncertainIdentification: mil.isUncertainIdentification,
-            genus: taxon?.genus,
-            specificEpithet: taxon?.specificEpithet,
-            mainCommonName: taxon?.mainCommonName,
-          ),
-        )
-        .toList();
-
-    final currentMil = widget.data[_currentIndex];
-    final currentItem = initialImages.firstWhere(
-      (img) => img.milId == currentMil.milId,
-      orElse: () => initialImages.first,
-    );
-
     Navigator.push(
       context,
       MaterialPageRoute<void>(
         builder: (context) => MilFullScreenView(
-          milItem: currentItem,
-          initialImages: initialImages,
+          milItem: widget.data[_currentIndex],
+          initialImages: widget.data,
         ),
       ),
     );
@@ -94,6 +73,8 @@ class _MilImagesViewerState extends ConsumerState<MilImagesViewer> {
   @override
   Widget build(BuildContext context) {
     final mil = widget.data[_currentIndex];
+    final hybridKind = mil.hybridKind;
+    final hybridCount = widget.data.where((m) => m.hybridKind != null).length;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -105,8 +86,19 @@ class _MilImagesViewerState extends ConsumerState<MilImagesViewer> {
             children: [
               GestureDetector(
                 onTap: _openFullScreenView,
-                child: MilImage(mil: mil),
+                child: MilImage(milId: mil.milId),
               ),
+              if (hybridKind != null)
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: HybridBadge(
+                    kind: hybridKind,
+                    semanticLabel: hybridKind == HybridKind.hybrid
+                        ? 'Hybrid image: ${mil.milSciName ?? ''}'
+                        : 'Possible hybrid image',
+                  ),
+                ),
               if (widget.data.length > 1) ...[
                 Positioned(
                   left: 8,
@@ -159,7 +151,18 @@ class _MilImagesViewerState extends ConsumerState<MilImagesViewer> {
                 ),
             ],
           ),
-          MilMetadataView(mil: mil),
+          MilMetadataView(mil: mil, currentMddId: widget.mddId),
+          if (hybridCount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Text(
+                'Includes $hybridCount hybrid '
+                '${hybridCount == 1 ? 'image' : 'images'}.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -167,9 +170,9 @@ class _MilImagesViewerState extends ConsumerState<MilImagesViewer> {
 }
 
 class MilImage extends StatelessWidget {
-  const MilImage({super.key, required this.mil});
+  const MilImage({super.key, required this.milId});
 
-  final MilDataData mil;
+  final String milId;
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +182,7 @@ class MilImage extends StatelessWidget {
         topRight: Radius.circular(16),
       ),
       child: Image.asset(
-        'assets/mil-images/${mil.milId}.webp',
+        'assets/mil-images/$milId.webp',
         fit: BoxFit.cover,
         width: double.infinity,
         errorBuilder: (context, error, stackTrace) => const SizedBox(
@@ -192,9 +195,13 @@ class MilImage extends StatelessWidget {
 }
 
 class MilMetadataView extends StatefulWidget {
-  const MilMetadataView({super.key, required this.mil});
+  const MilMetadataView({super.key, required this.mil, this.currentMddId});
 
-  final MilDataData mil;
+  final RandomMilImagesWithTaxonomyResult mil;
+
+  /// The species page this is shown on, whose name is not linked in the
+  /// hybrid note.
+  final int? currentMddId;
 
   @override
   State<MilMetadataView> createState() => _MilMetadataViewState();
@@ -233,6 +240,10 @@ class _MilMetadataViewState extends State<MilMetadataView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.mil.hybridKind != null) ...[
+            HybridCallout(item: widget.mil, currentMddId: widget.currentMddId),
+            const SizedBox(height: 10),
+          ],
           MilMetadataRow(label: 'Location', value: widget.mil.location),
           MilMetadataRow(label: 'Date taken', value: widget.mil.dateTaken),
           MilMetadataRow(label: 'Description', value: widget.mil.description),

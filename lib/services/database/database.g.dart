@@ -5814,6 +5814,28 @@ class MilData extends Table with TableInfo<MilData, MilDataData> {
         requiredDuringInsert: false,
         $customConstraints: '',
       );
+  static const VerificationMeta _milSciNameMeta = const VerificationMeta(
+    'milSciName',
+  );
+  late final GeneratedColumn<String> milSciName = GeneratedColumn<String>(
+    'milSciName',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _hybridStatusMeta = const VerificationMeta(
+    'hybridStatus',
+  );
+  late final GeneratedColumn<String> hybridStatus = GeneratedColumn<String>(
+    'hybridStatus',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     milId,
@@ -5825,6 +5847,8 @@ class MilData extends Table with TableInfo<MilData, MilDataData> {
     dateTaken,
     orientation,
     isUncertainIdentification,
+    milSciName,
+    hybridStatus,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5911,6 +5935,21 @@ class MilData extends Table with TableInfo<MilData, MilDataData> {
         ),
       );
     }
+    if (data.containsKey('milSciName')) {
+      context.handle(
+        _milSciNameMeta,
+        milSciName.isAcceptableOrUnknown(data['milSciName']!, _milSciNameMeta),
+      );
+    }
+    if (data.containsKey('hybridStatus')) {
+      context.handle(
+        _hybridStatusMeta,
+        hybridStatus.isAcceptableOrUnknown(
+          data['hybridStatus']!,
+          _hybridStatusMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5956,6 +5995,14 @@ class MilData extends Table with TableInfo<MilData, MilDataData> {
         DriftSqlType.int,
         data['${effectivePrefix}isUncertainIdentification'],
       ),
+      milSciName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}milSciName'],
+      ),
+      hybridStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hybridStatus'],
+      ),
     );
   }
 
@@ -5978,6 +6025,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
   final String? dateTaken;
   final String? orientation;
   final int? isUncertainIdentification;
+  final String? milSciName;
+  final String? hybridStatus;
   const MilDataData({
     required this.milId,
     required this.mddId,
@@ -5988,6 +6037,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
     this.dateTaken,
     this.orientation,
     this.isUncertainIdentification,
+    this.milSciName,
+    this.hybridStatus,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6016,6 +6067,12 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
       map['isUncertainIdentification'] = Variable<int>(
         isUncertainIdentification,
       );
+    }
+    if (!nullToAbsent || milSciName != null) {
+      map['milSciName'] = Variable<String>(milSciName);
+    }
+    if (!nullToAbsent || hybridStatus != null) {
+      map['hybridStatus'] = Variable<String>(hybridStatus);
     }
     return map;
   }
@@ -6046,6 +6103,12 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
           isUncertainIdentification == null && nullToAbsent
           ? const Value.absent()
           : Value(isUncertainIdentification),
+      milSciName: milSciName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(milSciName),
+      hybridStatus: hybridStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hybridStatus),
     );
   }
 
@@ -6066,6 +6129,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
       isUncertainIdentification: serializer.fromJson<int?>(
         json['isUncertainIdentification'],
       ),
+      milSciName: serializer.fromJson<String?>(json['milSciName']),
+      hybridStatus: serializer.fromJson<String?>(json['hybridStatus']),
     );
   }
   @override
@@ -6083,6 +6148,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
       'isUncertainIdentification': serializer.toJson<int?>(
         isUncertainIdentification,
       ),
+      'milSciName': serializer.toJson<String?>(milSciName),
+      'hybridStatus': serializer.toJson<String?>(hybridStatus),
     };
   }
 
@@ -6096,6 +6163,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
     Value<String?> dateTaken = const Value.absent(),
     Value<String?> orientation = const Value.absent(),
     Value<int?> isUncertainIdentification = const Value.absent(),
+    Value<String?> milSciName = const Value.absent(),
+    Value<String?> hybridStatus = const Value.absent(),
   }) => MilDataData(
     milId: milId ?? this.milId,
     mddId: mddId ?? this.mddId,
@@ -6108,6 +6177,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
     isUncertainIdentification: isUncertainIdentification.present
         ? isUncertainIdentification.value
         : this.isUncertainIdentification,
+    milSciName: milSciName.present ? milSciName.value : this.milSciName,
+    hybridStatus: hybridStatus.present ? hybridStatus.value : this.hybridStatus,
   );
   MilDataData copyWithCompanion(MilDataCompanion data) {
     return MilDataData(
@@ -6130,6 +6201,12 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
       isUncertainIdentification: data.isUncertainIdentification.present
           ? data.isUncertainIdentification.value
           : this.isUncertainIdentification,
+      milSciName: data.milSciName.present
+          ? data.milSciName.value
+          : this.milSciName,
+      hybridStatus: data.hybridStatus.present
+          ? data.hybridStatus.value
+          : this.hybridStatus,
     );
   }
 
@@ -6144,7 +6221,9 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
           ..write('distribution: $distribution, ')
           ..write('dateTaken: $dateTaken, ')
           ..write('orientation: $orientation, ')
-          ..write('isUncertainIdentification: $isUncertainIdentification')
+          ..write('isUncertainIdentification: $isUncertainIdentification, ')
+          ..write('milSciName: $milSciName, ')
+          ..write('hybridStatus: $hybridStatus')
           ..write(')'))
         .toString();
   }
@@ -6160,6 +6239,8 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
     dateTaken,
     orientation,
     isUncertainIdentification,
+    milSciName,
+    hybridStatus,
   );
   @override
   bool operator ==(Object other) =>
@@ -6173,7 +6254,9 @@ class MilDataData extends DataClass implements Insertable<MilDataData> {
           other.distribution == this.distribution &&
           other.dateTaken == this.dateTaken &&
           other.orientation == this.orientation &&
-          other.isUncertainIdentification == this.isUncertainIdentification);
+          other.isUncertainIdentification == this.isUncertainIdentification &&
+          other.milSciName == this.milSciName &&
+          other.hybridStatus == this.hybridStatus);
 }
 
 class MilDataCompanion extends UpdateCompanion<MilDataData> {
@@ -6186,6 +6269,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
   final Value<String?> dateTaken;
   final Value<String?> orientation;
   final Value<int?> isUncertainIdentification;
+  final Value<String?> milSciName;
+  final Value<String?> hybridStatus;
   final Value<int> rowid;
   const MilDataCompanion({
     this.milId = const Value.absent(),
@@ -6197,6 +6282,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
     this.dateTaken = const Value.absent(),
     this.orientation = const Value.absent(),
     this.isUncertainIdentification = const Value.absent(),
+    this.milSciName = const Value.absent(),
+    this.hybridStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MilDataCompanion.insert({
@@ -6209,6 +6296,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
     this.dateTaken = const Value.absent(),
     this.orientation = const Value.absent(),
     this.isUncertainIdentification = const Value.absent(),
+    this.milSciName = const Value.absent(),
+    this.hybridStatus = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : milId = Value(milId),
        mddId = Value(mddId);
@@ -6222,6 +6311,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
     Expression<String>? dateTaken,
     Expression<String>? orientation,
     Expression<int>? isUncertainIdentification,
+    Expression<String>? milSciName,
+    Expression<String>? hybridStatus,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6235,6 +6326,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
       if (orientation != null) 'orientation': orientation,
       if (isUncertainIdentification != null)
         'isUncertainIdentification': isUncertainIdentification,
+      if (milSciName != null) 'milSciName': milSciName,
+      if (hybridStatus != null) 'hybridStatus': hybridStatus,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6249,6 +6342,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
     Value<String?>? dateTaken,
     Value<String?>? orientation,
     Value<int?>? isUncertainIdentification,
+    Value<String?>? milSciName,
+    Value<String?>? hybridStatus,
     Value<int>? rowid,
   }) {
     return MilDataCompanion(
@@ -6262,6 +6357,8 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
       orientation: orientation ?? this.orientation,
       isUncertainIdentification:
           isUncertainIdentification ?? this.isUncertainIdentification,
+      milSciName: milSciName ?? this.milSciName,
+      hybridStatus: hybridStatus ?? this.hybridStatus,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6298,6 +6395,12 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
         isUncertainIdentification.value,
       );
     }
+    if (milSciName.present) {
+      map['milSciName'] = Variable<String>(milSciName.value);
+    }
+    if (hybridStatus.present) {
+      map['hybridStatus'] = Variable<String>(hybridStatus.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6316,6 +6419,225 @@ class MilDataCompanion extends UpdateCompanion<MilDataData> {
           ..write('dateTaken: $dateTaken, ')
           ..write('orientation: $orientation, ')
           ..write('isUncertainIdentification: $isUncertainIdentification, ')
+          ..write('milSciName: $milSciName, ')
+          ..write('hybridStatus: $hybridStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class MilHybridParent extends Table
+    with TableInfo<MilHybridParent, MilHybridParentData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  MilHybridParent(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _milIdMeta = const VerificationMeta('milId');
+  late final GeneratedColumn<String> milId = GeneratedColumn<String>(
+    'milId',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _mddIdMeta = const VerificationMeta('mddId');
+  late final GeneratedColumn<int> mddId = GeneratedColumn<int>(
+    'mddId',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [milId, mddId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'milHybridParent';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MilHybridParentData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('milId')) {
+      context.handle(
+        _milIdMeta,
+        milId.isAcceptableOrUnknown(data['milId']!, _milIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_milIdMeta);
+    }
+    if (data.containsKey('mddId')) {
+      context.handle(
+        _mddIdMeta,
+        mddId.isAcceptableOrUnknown(data['mddId']!, _mddIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mddIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {milId, mddId};
+  @override
+  MilHybridParentData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MilHybridParentData(
+      milId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}milId'],
+      )!,
+      mddId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mddId'],
+      )!,
+    );
+  }
+
+  @override
+  MilHybridParent createAlias(String alias) {
+    return MilHybridParent(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const ['PRIMARY KEY(milId, mddId)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class MilHybridParentData extends DataClass
+    implements Insertable<MilHybridParentData> {
+  final String milId;
+  final int mddId;
+  const MilHybridParentData({required this.milId, required this.mddId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['milId'] = Variable<String>(milId);
+    map['mddId'] = Variable<int>(mddId);
+    return map;
+  }
+
+  MilHybridParentCompanion toCompanion(bool nullToAbsent) {
+    return MilHybridParentCompanion(milId: Value(milId), mddId: Value(mddId));
+  }
+
+  factory MilHybridParentData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MilHybridParentData(
+      milId: serializer.fromJson<String>(json['milId']),
+      mddId: serializer.fromJson<int>(json['mddId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'milId': serializer.toJson<String>(milId),
+      'mddId': serializer.toJson<int>(mddId),
+    };
+  }
+
+  MilHybridParentData copyWith({String? milId, int? mddId}) =>
+      MilHybridParentData(
+        milId: milId ?? this.milId,
+        mddId: mddId ?? this.mddId,
+      );
+  MilHybridParentData copyWithCompanion(MilHybridParentCompanion data) {
+    return MilHybridParentData(
+      milId: data.milId.present ? data.milId.value : this.milId,
+      mddId: data.mddId.present ? data.mddId.value : this.mddId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilHybridParentData(')
+          ..write('milId: $milId, ')
+          ..write('mddId: $mddId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(milId, mddId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MilHybridParentData &&
+          other.milId == this.milId &&
+          other.mddId == this.mddId);
+}
+
+class MilHybridParentCompanion extends UpdateCompanion<MilHybridParentData> {
+  final Value<String> milId;
+  final Value<int> mddId;
+  final Value<int> rowid;
+  const MilHybridParentCompanion({
+    this.milId = const Value.absent(),
+    this.mddId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MilHybridParentCompanion.insert({
+    required String milId,
+    required int mddId,
+    this.rowid = const Value.absent(),
+  }) : milId = Value(milId),
+       mddId = Value(mddId);
+  static Insertable<MilHybridParentData> custom({
+    Expression<String>? milId,
+    Expression<int>? mddId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (milId != null) 'milId': milId,
+      if (mddId != null) 'mddId': mddId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MilHybridParentCompanion copyWith({
+    Value<String>? milId,
+    Value<int>? mddId,
+    Value<int>? rowid,
+  }) {
+    return MilHybridParentCompanion(
+      milId: milId ?? this.milId,
+      mddId: mddId ?? this.mddId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (milId.present) {
+      map['milId'] = Variable<String>(milId.value);
+    }
+    if (mddId.present) {
+      map['mddId'] = Variable<int>(mddId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MilHybridParentCompanion(')
+          ..write('milId: $milId, ')
+          ..write('mddId: $mddId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6329,6 +6651,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Taxonomy taxonomy = Taxonomy(this);
   late final Synonym synonym = Synonym(this);
   late final MilData milData = MilData(this);
+  late final MilHybridParent milHybridParent = MilHybridParent(this);
   Selectable<MddGroupListResult> mddGroupList() {
     return customSelect(
       'SELECT id, taxonOrder, family, genus FROM taxonomy',
@@ -6473,7 +6796,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
   Selectable<RandomMilImagesWithTaxonomyResult> randomMilImagesWithTaxonomy() {
     return customSelect(
-      'SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName FROM milData INNER JOIN taxonomy ON milData.mddId = taxonomy.id ORDER BY RANDOM() LIMIT 15',
+      'SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName,(CASE WHEN milData.hybridStatus = \'possible\' AND taxonomy.domestic = 1 THEN NULL ELSE milData.hybridStatus END)AS effectiveHybrid FROM milData INNER JOIN taxonomy ON milData.mddId = taxonomy.id ORDER BY RANDOM() LIMIT 15',
       variables: [],
       readsFrom: {this.taxonomy, this.milData},
     ).map(
@@ -6489,9 +6812,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         isUncertainIdentification: row.readNullable<int>(
           'isUncertainIdentification',
         ),
+        milSciName: row.readNullable<String>('milSciName'),
+        hybridStatus: row.readNullable<String>('hybridStatus'),
         genus: row.readNullable<String>('genus'),
         specificEpithet: row.readNullable<String>('specificEpithet'),
         mainCommonName: row.readNullable<String>('mainCommonName'),
+        effectiveHybrid: row.readNullable<String>('effectiveHybrid'),
       ),
     );
   }
@@ -6512,7 +6838,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
   Selectable<int> statSpeciesWithImagesCount() {
     return customSelect(
-      'SELECT COUNT(DISTINCT mddId) AS count FROM milData',
+      'SELECT COUNT(DISTINCT mddId) AS count FROM milData WHERE mddId != 0',
       variables: [],
       readsFrom: {this.milData},
     ).map((QueryRow row) => row.read<int>('count'));
@@ -6610,6 +6936,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     taxonomy,
     synonym,
     milData,
+    milHybridParent,
   ];
 }
 
@@ -8931,6 +9258,8 @@ typedef $MilDataCreateCompanionBuilder =
       Value<String?> dateTaken,
       Value<String?> orientation,
       Value<int?> isUncertainIdentification,
+      Value<String?> milSciName,
+      Value<String?> hybridStatus,
       Value<int> rowid,
     });
 typedef $MilDataUpdateCompanionBuilder =
@@ -8944,6 +9273,8 @@ typedef $MilDataUpdateCompanionBuilder =
       Value<String?> dateTaken,
       Value<String?> orientation,
       Value<int?> isUncertainIdentification,
+      Value<String?> milSciName,
+      Value<String?> hybridStatus,
       Value<int> rowid,
     });
 
@@ -8997,6 +9328,16 @@ class $MilDataFilterComposer extends Composer<_$AppDatabase, MilData> {
 
   ColumnFilters<int> get isUncertainIdentification => $composableBuilder(
     column: $table.isUncertainIdentification,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get milSciName => $composableBuilder(
+    column: $table.milSciName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hybridStatus => $composableBuilder(
+    column: $table.hybridStatus,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9053,6 +9394,16 @@ class $MilDataOrderingComposer extends Composer<_$AppDatabase, MilData> {
     column: $table.isUncertainIdentification,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get milSciName => $composableBuilder(
+    column: $table.milSciName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hybridStatus => $composableBuilder(
+    column: $table.hybridStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $MilDataAnnotationComposer extends Composer<_$AppDatabase, MilData> {
@@ -9099,6 +9450,16 @@ class $MilDataAnnotationComposer extends Composer<_$AppDatabase, MilData> {
     column: $table.isUncertainIdentification,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get milSciName => $composableBuilder(
+    column: $table.milSciName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hybridStatus => $composableBuilder(
+    column: $table.hybridStatus,
+    builder: (column) => column,
+  );
 }
 
 class $MilDataTableManager
@@ -9138,6 +9499,8 @@ class $MilDataTableManager
                 Value<String?> dateTaken = const Value.absent(),
                 Value<String?> orientation = const Value.absent(),
                 Value<int?> isUncertainIdentification = const Value.absent(),
+                Value<String?> milSciName = const Value.absent(),
+                Value<String?> hybridStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MilDataCompanion(
                 milId: milId,
@@ -9149,6 +9512,8 @@ class $MilDataTableManager
                 dateTaken: dateTaken,
                 orientation: orientation,
                 isUncertainIdentification: isUncertainIdentification,
+                milSciName: milSciName,
+                hybridStatus: hybridStatus,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9162,6 +9527,8 @@ class $MilDataTableManager
                 Value<String?> dateTaken = const Value.absent(),
                 Value<String?> orientation = const Value.absent(),
                 Value<int?> isUncertainIdentification = const Value.absent(),
+                Value<String?> milSciName = const Value.absent(),
+                Value<String?> hybridStatus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MilDataCompanion.insert(
                 milId: milId,
@@ -9173,6 +9540,8 @@ class $MilDataTableManager
                 dateTaken: dateTaken,
                 orientation: orientation,
                 isUncertainIdentification: isUncertainIdentification,
+                milSciName: milSciName,
+                hybridStatus: hybridStatus,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9206,6 +9575,158 @@ typedef $MilDataProcessedTableManager =
       MilDataData,
       PrefetchHooks Function()
     >;
+typedef $MilHybridParentCreateCompanionBuilder =
+    MilHybridParentCompanion Function({
+      required String milId,
+      required int mddId,
+      Value<int> rowid,
+    });
+typedef $MilHybridParentUpdateCompanionBuilder =
+    MilHybridParentCompanion Function({
+      Value<String> milId,
+      Value<int> mddId,
+      Value<int> rowid,
+    });
+
+class $MilHybridParentFilterComposer
+    extends Composer<_$AppDatabase, MilHybridParent> {
+  $MilHybridParentFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get milId => $composableBuilder(
+    column: $table.milId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mddId => $composableBuilder(
+    column: $table.mddId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $MilHybridParentOrderingComposer
+    extends Composer<_$AppDatabase, MilHybridParent> {
+  $MilHybridParentOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get milId => $composableBuilder(
+    column: $table.milId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mddId => $composableBuilder(
+    column: $table.mddId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $MilHybridParentAnnotationComposer
+    extends Composer<_$AppDatabase, MilHybridParent> {
+  $MilHybridParentAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get milId =>
+      $composableBuilder(column: $table.milId, builder: (column) => column);
+
+  GeneratedColumn<int> get mddId =>
+      $composableBuilder(column: $table.mddId, builder: (column) => column);
+}
+
+class $MilHybridParentTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          MilHybridParent,
+          MilHybridParentData,
+          $MilHybridParentFilterComposer,
+          $MilHybridParentOrderingComposer,
+          $MilHybridParentAnnotationComposer,
+          $MilHybridParentCreateCompanionBuilder,
+          $MilHybridParentUpdateCompanionBuilder,
+          (
+            MilHybridParentData,
+            BaseReferences<_$AppDatabase, MilHybridParent, MilHybridParentData>,
+          ),
+          MilHybridParentData,
+          PrefetchHooks Function()
+        > {
+  $MilHybridParentTableManager(_$AppDatabase db, MilHybridParent table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $MilHybridParentFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $MilHybridParentOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $MilHybridParentAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> milId = const Value.absent(),
+                Value<int> mddId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MilHybridParentCompanion(
+                milId: milId,
+                mddId: mddId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String milId,
+                required int mddId,
+                Value<int> rowid = const Value.absent(),
+              }) => MilHybridParentCompanion.insert(
+                milId: milId,
+                mddId: mddId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<MilHybridParent, MilHybridParentData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    MilHybridParent,
+                    MilHybridParentData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $MilHybridParentProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      MilHybridParent,
+      MilHybridParentData,
+      $MilHybridParentFilterComposer,
+      $MilHybridParentOrderingComposer,
+      $MilHybridParentAnnotationComposer,
+      $MilHybridParentCreateCompanionBuilder,
+      $MilHybridParentUpdateCompanionBuilder,
+      (
+        MilHybridParentData,
+        BaseReferences<_$AppDatabase, MilHybridParent, MilHybridParentData>,
+      ),
+      MilHybridParentData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9215,6 +9736,8 @@ class $AppDatabaseManager {
       $TaxonomyTableManager(_db, _db.taxonomy);
   $SynonymTableManager get synonym => $SynonymTableManager(_db, _db.synonym);
   $MilDataTableManager get milData => $MilDataTableManager(_db, _db.milData);
+  $MilHybridParentTableManager get milHybridParent =>
+      $MilHybridParentTableManager(_db, _db.milHybridParent);
 }
 
 class MddGroupListResult {
@@ -9294,9 +9817,12 @@ class RandomMilImagesWithTaxonomyResult {
   final String? dateTaken;
   final String? orientation;
   final int? isUncertainIdentification;
+  final String? milSciName;
+  final String? hybridStatus;
   final String? genus;
   final String? specificEpithet;
   final String? mainCommonName;
+  final String? effectiveHybrid;
   RandomMilImagesWithTaxonomyResult({
     required this.milId,
     required this.mddId,
@@ -9307,9 +9833,12 @@ class RandomMilImagesWithTaxonomyResult {
     this.dateTaken,
     this.orientation,
     this.isUncertainIdentification,
+    this.milSciName,
+    this.hybridStatus,
     this.genus,
     this.specificEpithet,
     this.mainCommonName,
+    this.effectiveHybrid,
   });
 }
 

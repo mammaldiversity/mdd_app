@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mdd/screens/shared/hybrid_badge.dart';
 import 'package:mdd/screens/taxon/species.dart';
 import 'package:mdd/services/app_services.dart';
 import 'package:mdd/services/database/mdd_query.dart';
@@ -125,8 +126,10 @@ class _MilFullScreenViewState extends ConsumerState<MilFullScreenView> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final scientificName = '${item.genus ?? ''} ${item.specificEpithet ?? ''}'
-        .trim();
+    final scientificName = item.displayName;
+    final hybridKind = item.hybridKind;
+    // A cross has no species of its own; it opens its parents instead.
+    final hasSpecies = item.mddId != 0;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -329,14 +332,25 @@ class _MilFullScreenViewState extends ConsumerState<MilFullScreenView> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          scientificName,
-                                          style: theme.textTheme.titleLarge
-                                              ?.copyWith(
-                                                color: colorScheme.onSurface,
-                                                fontStyle: FontStyle.italic,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                        Wrap(
+                                          spacing: 10,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            Text(
+                                              scientificName,
+                                              style: theme.textTheme.titleLarge
+                                                  ?.copyWith(
+                                                    color:
+                                                        colorScheme.onSurface,
+                                                    fontStyle: FontStyle.italic,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                            ),
+                                            if (hybridKind != null)
+                                              HybridBadge(kind: hybridKind),
+                                          ],
                                         ),
                                         if (item.mainCommonName != null &&
                                             item
@@ -355,41 +369,47 @@ class _MilFullScreenViewState extends ConsumerState<MilFullScreenView> {
                                       ],
                                     ),
                                   ),
-                                  FilledButton.icon(
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: colorScheme.primary,
-                                      foregroundColor: colorScheme.onPrimary,
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 10,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.pets, size: 18),
-                                    label: const Text(
-                                      'View Species',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    onPressed: () {
-                                      ref
-                                          .read(currentMddIDProvider.notifier)
-                                          .setMddID(item.mddId);
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute<void>(
-                                          builder: (BuildContext context) =>
-                                              const SpeciesPage(),
+                                  if (hasSpecies)
+                                    FilledButton.icon(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: colorScheme.primary,
+                                        foregroundColor: colorScheme.onPrimary,
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 10,
                                         ),
-                                      );
-                                    },
-                                  ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.pets, size: 18),
+                                      label: const Text(
+                                        'View Species',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        ref
+                                            .read(currentMddIDProvider.notifier)
+                                            .setMddID(item.mddId);
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute<void>(
+                                            builder: (BuildContext context) =>
+                                                const SpeciesPage(),
+                                          ),
+                                        );
+                                      },
+                                    ),
                                 ],
                               ),
+                              if (!hasSpecies &&
+                                  hybridKind == HybridKind.hybrid)
+                                _HybridParentButtons(milId: item.milId),
                               Divider(
                                 color: colorScheme.outlineVariant.withAlpha(
                                   140,
@@ -559,6 +579,49 @@ class _InfoRow extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One button per parent species of a cross hybrid image.
+class _HybridParentButtons extends ConsumerWidget {
+  const _HybridParentButtons({required this.milId});
+
+  final String milId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final parents = ref.watch(hybridParentsProvider(milId)).value ?? const [];
+    if (parents.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final parent in parents)
+            FilledButton.tonalIcon(
+              icon: const Icon(Icons.pets, size: 18),
+              label: Text(
+                '${parent.genus ?? ''} ${parent.specificEpithet ?? ''}'.trim(),
+                style: const TextStyle(
+                  fontStyle: FontStyle.italic,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (BuildContext context) =>
+                        SpeciesPage(mddId: parent.id),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );

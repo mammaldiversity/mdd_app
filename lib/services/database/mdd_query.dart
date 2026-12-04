@@ -162,22 +162,53 @@ class MddQuery extends DatabaseAccessor<AppDatabase> with _$MddQueryMixin {
     return randomMilImagesWithTaxonomy().get();
   }
 
+  /// Columns shared by every MIL image query. `effectiveHybrid` is the
+  /// hybrid label to show: a "possible" hybrid on a domestic species only
+  /// describes the breed's ancestry, so it is not labelled.
+  static const String _milColumns = '''
+      milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName,
+      CASE WHEN milData.hybridStatus = 'possible' AND taxonomy.domestic = 1
+        THEN NULL ELSE milData.hybridStatus END AS effectiveHybrid
+  ''';
+
+  /// Images of the species [mddId], followed by images of crosses that have
+  /// it as a parent.
   Future<List<RandomMilImagesWithTaxonomyResult>> getMilImagesForSpecies(
     int mddId,
   ) async {
-    const String query = '''
-      SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName 
-      FROM milData 
-      INNER JOIN taxonomy ON milData.mddId = taxonomy.id 
-      WHERE milData.mddId = ?
-      ORDER BY milData.milId ASC
+    if (mddId == 0) return [];
+    const String query =
+        '''
+      SELECT $_milColumns
+      FROM milData
+      LEFT JOIN taxonomy ON milData.mddId = taxonomy.id
+      WHERE milData.mddId = ?1
+        OR milData.milId IN (
+          SELECT milId FROM milHybridParent WHERE mddId = ?1
+        )
+      ORDER BY CASE WHEN milData.mddId = ?1 THEN 0 ELSE 1 END ASC,
+        milData.milId ASC
     ''';
 
     return customSelect(
       query,
       variables: [Variable.withInt(mddId)],
-      readsFrom: {milData, taxonomy},
+      readsFrom: {milData, taxonomy, milHybridParent},
     ).map(_milImageFromRow).get();
+  }
+
+  /// Parent species of the cross hybrid image [milId], in phylogenetic order.
+  Future<List<TaxonomyData>> getHybridParents(String milId) async {
+    return customSelect(
+      '''
+      SELECT taxonomy.* FROM taxonomy
+      INNER JOIN milHybridParent ON milHybridParent.mddId = taxonomy.id
+      WHERE milHybridParent.milId = ?
+      ORDER BY taxonomy.phylosort ASC
+      ''',
+      variables: [Variable.withString(milId)],
+      readsFrom: {taxonomy, milHybridParent},
+    ).asyncMap(taxonomy.mapFromRow).get();
   }
 
   /// Images of any of [mddIds], landscape first, then one image per species
@@ -190,7 +221,7 @@ class MddQuery extends DatabaseAccessor<AppDatabase> with _$MddQueryMixin {
     final placeholders = List.filled(mddIds.length, '?').join(',');
     final String query =
         '''
-      SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName,
+      SELECT $_milColumns,
         ROW_NUMBER() OVER (PARTITION BY milData.mddId ORDER BY milData.milId) AS speciesRank
       FROM milData
       INNER JOIN taxonomy ON milData.mddId = taxonomy.id
@@ -221,9 +252,12 @@ class MddQuery extends DatabaseAccessor<AppDatabase> with _$MddQueryMixin {
       isUncertainIdentification: row.readNullable<int>(
         'isUncertainIdentification',
       ),
+      milSciName: row.readNullable<String>('milSciName'),
+      hybridStatus: row.readNullable<String>('hybridStatus'),
       genus: row.readNullable<String>('genus'),
       specificEpithet: row.readNullable<String>('specificEpithet'),
       mainCommonName: row.readNullable<String>('mainCommonName'),
+      effectiveHybrid: row.readNullable<String>('effectiveHybrid'),
     );
   }
 
@@ -274,113 +308,110 @@ class MddQuery extends DatabaseAccessor<AppDatabase> with _$MddQueryMixin {
     }
   }
 
+  /// Gallery images: images of MDD species plus cross hybrids, which have no
+  /// species of their own. Other unmatched MIL records stay hidden.
+  ({String where, List<Variable> variables}) _galleryFilter({
+    String? searchQuery,
+    bool hybridOnly = false,
+  }) {
+    final conditions = <String>[
+      "(taxonomy.id IS NOT NULL OR milData.hybridStatus = 'hybrid')",
+    ];
+    final variables = <Variable>[];
+
+    if (hybridOnly) {
+      conditions.add('$_effectiveHybridSql IS NOT NULL');
+    }
+
+    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+      final cleanQuery = searchQuery.trim();
+      final pattern = '%$cleanQuery%';
+      final sciPattern = '%${cleanQuery.replaceAll(' ', '_')}%';
+      // "×" or a prefix of "hybrid" (at least "hyb") also finds labelled
+      // hybrids, whose names may not contain the search text.
+      final lower = cleanQuery.toLowerCase();
+      final matchesHybrid =
+          lower == '×' || (lower.length >= 3 && 'hybrid'.startsWith(lower));
+      conditions.add('''
+        (taxonomy.genus LIKE ?
+          OR taxonomy.specificEpithet LIKE ?
+          OR taxonomy.sciName LIKE ?
+          OR taxonomy.mainCommonName LIKE ?
+          OR milData.milSciName LIKE ?
+          OR milData.photographer LIKE ?
+          OR milData.location LIKE ?
+          OR milData.description LIKE ?
+          ${matchesHybrid ? 'OR $_effectiveHybridSql IS NOT NULL' : ''})
+      ''');
+      variables.addAll([
+        Variable.withString(pattern),
+        Variable.withString(pattern),
+        Variable.withString(sciPattern),
+        Variable.withString(pattern),
+        Variable.withString(pattern),
+        Variable.withString(pattern),
+        Variable.withString(pattern),
+        Variable.withString(pattern),
+      ]);
+    }
+
+    return (where: 'WHERE ${conditions.join(' AND ')}', variables: variables);
+  }
+
+  static const String _effectiveHybridSql =
+      "(CASE WHEN milData.hybridStatus = 'possible' AND taxonomy.domestic = 1 "
+      'THEN NULL ELSE milData.hybridStatus END)';
+
   Future<List<RandomMilImagesWithTaxonomyResult>> getMilImagesPaginated({
     required int limit,
     required int offset,
     String? searchQuery,
+    bool hybridOnly = false,
   }) async {
-    String query = '''
-      SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName 
-      FROM milData 
-      INNER JOIN taxonomy ON milData.mddId = taxonomy.id 
+    final filter = _galleryFilter(
+      searchQuery: searchQuery,
+      hybridOnly: hybridOnly,
+    );
+    final query =
+        '''
+      SELECT $_milColumns
+      FROM milData
+      LEFT JOIN taxonomy ON milData.mddId = taxonomy.id
+      ${filter.where}
+      ORDER BY COALESCE(taxonomy.genus, milData.milSciName) ASC,
+        taxonomy.specificEpithet ASC, milData.milId ASC
+      LIMIT ? OFFSET ?
     ''';
-    List<Variable> variables = [];
-
-    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-      final cleanQuery = searchQuery.trim();
-      final queryWithUnderscore = cleanQuery.replaceAll(' ', '_');
-      query += '''
-        WHERE taxonomy.genus LIKE ? 
-           OR taxonomy.specificEpithet LIKE ? 
-           OR taxonomy.sciName LIKE ? 
-           OR taxonomy.mainCommonName LIKE ? 
-           OR milData.photographer LIKE ? 
-           OR milData.location LIKE ? 
-           OR milData.description LIKE ?
-      ''';
-      final pattern = '%$cleanQuery%';
-      final sciPattern = '%$queryWithUnderscore%';
-      variables.addAll([
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-        Variable.withString(sciPattern),
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-      ]);
-    }
-
-    query +=
-        ' ORDER BY taxonomy.genus ASC, taxonomy.specificEpithet ASC LIMIT ? OFFSET ?';
-    variables.add(Variable.withInt(limit));
-    variables.add(Variable.withInt(offset));
 
     return customSelect(
-          query,
-          variables: variables,
-          readsFrom: {milData, taxonomy},
-        )
-        .map(
-          (QueryRow row) => RandomMilImagesWithTaxonomyResult(
-            milId: row.read<String>('milId'),
-            mddId: row.read<int>('mddId'),
-            description: row.readNullable<String>('description'),
-            photographer: row.readNullable<String>('photographer'),
-            location: row.readNullable<String>('location'),
-            distribution: row.readNullable<String>('distribution'),
-            dateTaken: row.readNullable<String>('dateTaken'),
-            orientation: row.readNullable<String>('orientation'),
-            isUncertainIdentification: row.readNullable<int>(
-              'isUncertainIdentification',
-            ),
-            genus: row.readNullable<String>('genus'),
-            specificEpithet: row.readNullable<String>('specificEpithet'),
-            mainCommonName: row.readNullable<String>('mainCommonName'),
-          ),
-        )
-        .get();
+      query,
+      variables: [
+        ...filter.variables,
+        Variable.withInt(limit),
+        Variable.withInt(offset),
+      ],
+      readsFrom: {milData, taxonomy},
+    ).map(_milImageFromRow).get();
   }
 
-  Future<int> getMilImagesCount({String? searchQuery}) async {
-    String query = '''
-      SELECT COUNT(*) AS count 
-      FROM milData 
-      INNER JOIN taxonomy ON milData.mddId = taxonomy.id 
-    ''';
-    List<Variable> variables = [];
-
-    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-      final cleanQuery = searchQuery.trim();
-      final queryWithUnderscore = cleanQuery.replaceAll(' ', '_');
-      query += '''
-        WHERE taxonomy.genus LIKE ? 
-           OR taxonomy.specificEpithet LIKE ? 
-           OR taxonomy.sciName LIKE ? 
-           OR taxonomy.mainCommonName LIKE ? 
-           OR milData.photographer LIKE ? 
-           OR milData.location LIKE ? 
-           OR milData.description LIKE ?
-      ''';
-      final pattern = '%$cleanQuery%';
-      final sciPattern = '%$queryWithUnderscore%';
-      variables.addAll([
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-        Variable.withString(sciPattern),
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-        Variable.withString(pattern),
-      ]);
-    }
-
-    final result = await customSelect(
-      query,
-      variables: variables,
+  Future<int> getMilImagesCount({
+    String? searchQuery,
+    bool hybridOnly = false,
+  }) async {
+    final filter = _galleryFilter(
+      searchQuery: searchQuery,
+      hybridOnly: hybridOnly,
+    );
+    return customSelect(
+      '''
+      SELECT COUNT(*) AS count
+      FROM milData
+      LEFT JOIN taxonomy ON milData.mddId = taxonomy.id
+      ${filter.where}
+      ''',
+      variables: filter.variables,
       readsFrom: {milData, taxonomy},
     ).map((row) => row.read<int>('count')).getSingle();
-    return result;
   }
 
   Future<List<TaxonomyData>> getTaxonomyForCountryStats() async {

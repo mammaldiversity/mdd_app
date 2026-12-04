@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/gallery/mil_full_screen_view.dart';
+import 'package:mdd/screens/shared/hybrid_badge.dart';
 import 'package:mdd/screens/shared/info_card.dart';
 import 'package:mdd/services/database/database.dart'
     hide RandomMilImagesWithTaxonomyResult;
@@ -27,6 +28,12 @@ class _MilGalleryPageState extends ConsumerState<MilGalleryPage> {
   bool _hasMore = true;
   String _searchQuery = '';
   Timer? _debounceTimer;
+
+  /// Show only images labelled as a hybrid or a possible hybrid.
+  bool _hybridOnly = false;
+
+  /// Number of labelled hybrid images, for the filter chip.
+  int? _hybridTotal;
 
   @override
   void initState() {
@@ -61,15 +68,22 @@ class _MilGalleryPageState extends ConsumerState<MilGalleryPage> {
     final MddQuery query = MddQuery(db);
 
     try {
-      final total = await query.getMilImagesCount(searchQuery: _searchQuery);
+      final total = await query.getMilImagesCount(
+        searchQuery: _searchQuery,
+        hybridOnly: _hybridOnly,
+      );
       final initialItems = await query.getMilImagesPaginated(
         limit: _pageSize,
         offset: 0,
         searchQuery: _searchQuery,
+        hybridOnly: _hybridOnly,
       );
+      final hybridTotal =
+          _hybridTotal ?? await query.getMilImagesCount(hybridOnly: true);
 
       if (mounted) {
         setState(() {
+          _hybridTotal = hybridTotal;
           _totalCount = total;
           _items = initialItems;
           _isLoading = false;
@@ -100,6 +114,7 @@ class _MilGalleryPageState extends ConsumerState<MilGalleryPage> {
         limit: _pageSize,
         offset: _items.length,
         searchQuery: _searchQuery,
+        hybridOnly: _hybridOnly,
       );
 
       if (mounted) {
@@ -128,6 +143,12 @@ class _MilGalleryPageState extends ConsumerState<MilGalleryPage> {
     });
   }
 
+  void _setHybridOnly(bool hybridOnly) {
+    if (_hybridOnly == hybridOnly) return;
+    _hybridOnly = hybridOnly;
+    _loadInitialData();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -150,7 +171,7 @@ class _MilGalleryPageState extends ConsumerState<MilGalleryPage> {
                   children: [
                     const InfoCard(
                       text:
-                          'Browse photographs of mammals from the ASM Mammal Images Library (MIL). Tap any photo to view full metadata, photographer credit, and species details.',
+                          'Browse photographs of mammals from the ASM Mammal Images Library (MIL). Tap any photo to view full metadata, photographer credit, and species details. Hybrid images are labelled.',
                     ),
                     const SizedBox(height: 14),
                     TextField(
@@ -199,7 +220,27 @@ class _MilGalleryPageState extends ConsumerState<MilGalleryPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('All'),
+                          selected: !_hybridOnly,
+                          onSelected: (_) => _setHybridOnly(false),
+                        ),
+                        ChoiceChip(
+                          label: Text(
+                            _hybridTotal == null
+                                ? 'Hybrids'
+                                : 'Hybrids ($_hybridTotal)',
+                          ),
+                          selected: _hybridOnly,
+                          onSelected: (_) => _setHybridOnly(true),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     Text(
                       _searchQuery.isNotEmpty
                           ? 'Found $_totalCount results'
@@ -302,7 +343,8 @@ class _MilGalleryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final sciName = '${item.genus ?? ''} ${item.specificEpithet ?? ''}'.trim();
+    final sciName = item.displayName;
+    final hybridKind = item.hybridKind;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -384,6 +426,18 @@ class _MilGalleryCard extends StatelessWidget {
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                  if (hybridKind != null)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: HybridBadge(
+                        kind: hybridKind,
+                        compact: true,
+                        semanticLabel: hybridKind == HybridKind.hybrid
+                            ? 'Hybrid image: $sciName'
+                            : 'Possible hybrid image',
                       ),
                     ),
                   if (item.isUncertainIdentification == 1)

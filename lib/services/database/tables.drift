@@ -114,7 +114,15 @@ CREATE TABLE milData (
     distribution TEXT,
     dateTaken TEXT,
     orientation TEXT,
-    isUncertainIdentification INT
+    isUncertainIdentification INT,
+    milSciName TEXT,
+    hybridStatus TEXT
+);
+
+CREATE TABLE milHybridParent (
+    milId TEXT NOT NULL,
+    mddId INT NOT NULL,
+    PRIMARY KEY (milId, mddId)
 );
 
 mddGroupList: SELECT id,taxonOrder,family,genus FROM taxonomy;
@@ -129,9 +137,9 @@ statSpeciesByBiogeographicRealm: SELECT biogeographicRealm AS name, COUNT(*) AS 
 statCountryDistributions: SELECT countryDistribution FROM taxonomy WHERE countryDistribution IS NOT NULL AND countryDistribution != '';
 statSpeciesPerGenus: SELECT genus AS name, COUNT(*) AS count FROM taxonomy GROUP BY genus ORDER BY count DESC;
 statSpeciesByDiscoveryYear: SELECT authoritySpeciesYear AS year, COUNT(*) AS count FROM taxonomy WHERE authoritySpeciesYear IS NOT NULL AND authoritySpeciesYear > 0 GROUP BY year ORDER BY count DESC;
-randomMilImagesWithTaxonomy: SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName FROM milData INNER JOIN taxonomy ON milData.mddId = taxonomy.id ORDER BY RANDOM() LIMIT 15;
+randomMilImagesWithTaxonomy: SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName, (CASE WHEN milData.hybridStatus = 'possible' AND taxonomy.domestic = 1 THEN NULL ELSE milData.hybridStatus END) AS effectiveHybrid FROM milData INNER JOIN taxonomy ON milData.mddId = taxonomy.id ORDER BY RANDOM() LIMIT 15;
 statSpeciesWithMostImages: SELECT taxonomy.genus, taxonomy.specificEpithet, COUNT(milData.milId) AS imageCount FROM taxonomy INNER JOIN milData ON taxonomy.id = milData.mddId GROUP BY taxonomy.id ORDER BY imageCount DESC;
-statSpeciesWithImagesCount: SELECT COUNT(DISTINCT mddId) AS count FROM milData;
+statSpeciesWithImagesCount: SELECT COUNT(DISTINCT mddId) AS count FROM milData WHERE mddId != 0;
 statTotalSpeciesCount: SELECT COUNT(id) AS count FROM taxonomy;
 statTotalOrdersCount: SELECT COUNT(DISTINCT taxonOrder) AS count FROM taxonomy;
 statTotalFamiliesCount: SELECT COUNT(DISTINCT family) AS count FROM taxonomy;

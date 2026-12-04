@@ -14,7 +14,11 @@ import 'package:mdd/services/species_list.dart';
 import 'package:mdd/screens/shared/home_button.dart';
 
 class SpeciesPage extends ConsumerStatefulWidget {
-  const SpeciesPage({super.key});
+  const SpeciesPage({super.key, this.mddId});
+
+  /// The species to show. When null, the page shows the current global
+  /// species ID.
+  final int? mddId;
 
   @override
   ConsumerState<SpeciesPage> createState() => _SpeciesPageState();
@@ -24,7 +28,7 @@ class _SpeciesPageState extends ConsumerState<SpeciesPage> {
   /// The species this page was opened for. Opening another species from
   /// here (e.g. through a higher taxon page) changes the global ID, so the
   /// page keeps its own copy and scopes its providers to it.
-  late final int _mddID = ref.read(currentMddIDProvider);
+  late final int _mddID = widget.mddId ?? ref.read(currentMddIDProvider);
 
   @override
   Widget build(BuildContext context) {

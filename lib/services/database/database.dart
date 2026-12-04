@@ -15,7 +15,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
 part 'database.g.dart';
 
-const int _kDatabaseVersion = 4;
+const int _kDatabaseVersion = 5;
 
 @DriftDatabase(include: {'tables.drift'})
 class AppDatabase extends _$AppDatabase {

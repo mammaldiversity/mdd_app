@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Add the November 2026 release of the Mammal Image Library (MIL v2026-11-30).
+- Label hybrid images. Images MIL names as a cross now appear on both parent species' pages and in the gallery, marked "Hybrid"; images that may be hybrids are marked "Possible hybrid". The gallery has a Hybrids filter.
 - Add a home button to higher taxon, species, statistic table, and country pages to return to the home screen from deep links.
 
 ### Fixed

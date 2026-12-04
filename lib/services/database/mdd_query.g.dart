@@ -8,6 +8,7 @@ mixin _$MddQueryMixin on DatabaseAccessor<AppDatabase> {
   Taxonomy get taxonomy => attachedDatabase.taxonomy;
   Synonym get synonym => attachedDatabase.synonym;
   MilData get milData => attachedDatabase.milData;
+  MilHybridParent get milHybridParent => attachedDatabase.milHybridParent;
   Selectable<MddGroupListResult> mddGroupList() {
     return customSelect(
       'SELECT id, taxonOrder, family, genus FROM taxonomy',
@@ -152,7 +153,7 @@ mixin _$MddQueryMixin on DatabaseAccessor<AppDatabase> {
 
   Selectable<RandomMilImagesWithTaxonomyResult> randomMilImagesWithTaxonomy() {
     return customSelect(
-      'SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName FROM milData INNER JOIN taxonomy ON milData.mddId = taxonomy.id ORDER BY RANDOM() LIMIT 15',
+      'SELECT milData.*, taxonomy.genus, taxonomy.specificEpithet, taxonomy.mainCommonName,(CASE WHEN milData.hybridStatus = \'possible\' AND taxonomy.domestic = 1 THEN NULL ELSE milData.hybridStatus END)AS effectiveHybrid FROM milData INNER JOIN taxonomy ON milData.mddId = taxonomy.id ORDER BY RANDOM() LIMIT 15',
       variables: [],
       readsFrom: {this.taxonomy, this.milData},
     ).map(
@@ -168,9 +169,12 @@ mixin _$MddQueryMixin on DatabaseAccessor<AppDatabase> {
         isUncertainIdentification: row.readNullable<int>(
           'isUncertainIdentification',
         ),
+        milSciName: row.readNullable<String>('milSciName'),
+        hybridStatus: row.readNullable<String>('hybridStatus'),
         genus: row.readNullable<String>('genus'),
         specificEpithet: row.readNullable<String>('specificEpithet'),
         mainCommonName: row.readNullable<String>('mainCommonName'),
+        effectiveHybrid: row.readNullable<String>('effectiveHybrid'),
       ),
     );
   }
@@ -191,7 +195,7 @@ mixin _$MddQueryMixin on DatabaseAccessor<AppDatabase> {
 
   Selectable<int> statSpeciesWithImagesCount() {
     return customSelect(
-      'SELECT COUNT(DISTINCT mddId) AS count FROM milData',
+      'SELECT COUNT(DISTINCT mddId) AS count FROM milData WHERE mddId != 0',
       variables: [],
       readsFrom: {this.milData},
     ).map((QueryRow row) => row.read<int>('count'));
@@ -294,6 +298,8 @@ class MddQueryManager {
       $SynonymTableManager(_db.attachedDatabase, _db.synonym);
   $MilDataTableManager get milData =>
       $MilDataTableManager(_db.attachedDatabase, _db.milData);
+  $MilHybridParentTableManager get milHybridParent =>
+      $MilHybridParentTableManager(_db.attachedDatabase, _db.milHybridParent);
 }
 
 class MddGroupListResult {
@@ -373,9 +379,12 @@ class RandomMilImagesWithTaxonomyResult {
   final String? dateTaken;
   final String? orientation;
   final int? isUncertainIdentification;
+  final String? milSciName;
+  final String? hybridStatus;
   final String? genus;
   final String? specificEpithet;
   final String? mainCommonName;
+  final String? effectiveHybrid;
   RandomMilImagesWithTaxonomyResult({
     required this.milId,
     required this.mddId,
@@ -386,9 +395,12 @@ class RandomMilImagesWithTaxonomyResult {
     this.dateTaken,
     this.orientation,
     this.isUncertainIdentification,
+    this.milSciName,
+    this.hybridStatus,
     this.genus,
     this.specificEpithet,
     this.mainCommonName,
+    this.effectiveHybrid,
   });
 }
 

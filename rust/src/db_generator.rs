@@ -42,7 +42,14 @@ pub fn generate_db(
                 continue;
             }
             let parts: Vec<&str> = line.split_whitespace().collect();
-            if !parts.is_empty() {
+            // Table constraints such as `PRIMARY KEY (a, b)` are not columns.
+            let is_constraint = parts.first().is_some_and(|p| {
+                matches!(
+                    p.to_ascii_uppercase().as_str(),
+                    "PRIMARY" | "UNIQUE" | "FOREIGN" | "CONSTRAINT" | "CHECK"
+                )
+            });
+            if !parts.is_empty() && !is_constraint {
                 let col_name = parts[0];
                 cols.push(col_name.to_string());
             }
@@ -123,15 +130,29 @@ pub fn generate_db(
                 vec!["?"; mil_cols.len()].join(", ")
             ))?;
 
-            for item in mil_arr {
+            for item in &mil_arr {
                 let mut params = Vec::new();
                 for col in mil_cols {
-                    params.push(extract_value(&item, col));
+                    params.push(extract_value(item, col));
                 }
                 mil_stmt.execute(params_from_iter(params))?;
             }
             mil_stmt.finalize()?;
         }
+
+        // Link each cross hybrid to its parent species.
+        let mut parent_stmt = tx.prepare(
+            "INSERT OR IGNORE INTO milHybridParent (milId, mddId) VALUES (?1, ?2)",
+        )?;
+        for item in &mil_arr {
+            let mil_id = item.get("milId").and_then(Value::as_str).unwrap_or("");
+            if let Some(ids) = item.get("hybridParentIds").and_then(Value::as_array) {
+                for id in ids.iter().filter_map(Value::as_i64) {
+                    parent_stmt.execute(rusqlite::params![mil_id, id])?;
+                }
+            }
+        }
+        parent_stmt.finalize()?;
     }
 
     tax_stmt.finalize()?;

@@ -322,8 +322,20 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
           isUncertainIdentification: Value(
             item['isUncertainIdentification'] == true ? 1 : 0,
           ),
+          milSciName: Value(item['milSciName']?.toString()),
+          hybridStatus: Value(item['hybridStatus']?.toString()),
         );
       }).toList();
+      final List<MilHybridParentCompanion> hybridParents = [
+        for (final item in milList)
+          for (final parentId
+              in (item['hybridParentIds'] as List<dynamic>? ?? const []))
+            if (int.tryParse(parentId.toString()) case final int id)
+              MilHybridParentCompanion.insert(
+                milId: item['milId']?.toString() ?? '',
+                mddId: id,
+              ),
+      ];
 
       await db.transaction(() async {
         await db.batch((batch) {
@@ -331,6 +343,12 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
             db.milData,
             allMilData,
             mode: InsertMode.insertOrReplace,
+          );
+          batch.deleteAll(db.milHybridParent);
+          batch.insertAll(
+            db.milHybridParent,
+            hybridParents,
+            mode: InsertMode.insertOrIgnore,
           );
         });
       });
