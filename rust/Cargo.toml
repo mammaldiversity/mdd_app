@@ -1,6 +1,6 @@
 [package]
 name = "rust_lib_mdd"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [lib]
@@ -10,6 +10,10 @@ edition = "2024"
 name = "rust_lib_mdd"
 # Native Assets consumes the first two artifacts; the CLI binary links the rlib.
 crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "mdd_db_gen"
+path = "src/main.rs"
 
 [dependencies]
 flate2 = "1.1.9"
