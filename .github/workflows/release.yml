@@ -10,7 +10,7 @@ jobs:
     strategy:
       matrix:
         # The Linux tar.gz requires a glibc at least as new as this runner's.
-        os: ["windows-latest", "ubuntu-latest"]
+        os: ["ubuntu-latest"]
     defaults:
       run:
         shell: bash
@@ -41,23 +41,6 @@ jobs:
         with:
           channel: "stable"
 
-      - name: Setup NuGet
-        if: ${{ runner.os == 'Windows' }}
-        uses: NuGet/setup-nuget@v4
-
-      - name: Verify WebView2 runtime
-        if: ${{ runner.os == 'Windows' }}
-        shell: powershell
-        run: |
-          $clientId = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $paths = @(
-            "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$clientId",
-            "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$clientId"
-          )
-          if (-not ($paths | Where-Object { Test-Path $_ })) {
-            throw 'Microsoft Edge WebView2 Runtime is not installed.'
-          }
-
       # Fetches the latest MDD.zip and MIL release, then generates mdd.db,
       # mil.json, MIL images and the data stamp.
       - name: Generate SQLite Database
@@ -79,10 +62,6 @@ jobs:
           sudo apt-get install clang cmake git ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
           flutter build linux --release
 
-      - if: ${{ runner.os == 'Windows' }}
-        run: |
-          flutter build windows --release
-
       - name: Compress Linux
         if: ${{ runner.os == 'Linux' }}
         run: |
@@ -90,15 +69,6 @@ jobs:
           mkdir mdd
           mv build/linux/x64/release/bundle/* mdd
           tar -czvf mdd-Linux-x86_64.tar.gz mdd
-
-      - name: Compress Windows
-        if: ${{ runner.os == 'Windows' }}
-        run: |
-          echo "Creating folder..."
-          mkdir mdd
-          echo "Compressing files..."
-          mv build/windows/x64/runner/Release/* mdd
-          powershell Compress-Archive -Path mdd -DestinationPath mdd-Windows-x86_64.zip
 
       - name: Extract Release Notes
         run: |
@@ -110,5 +80,4 @@ jobs:
           body_path: release_notes.md
           files: |
             mdd-Linux-x86_64.tar.gz
-            mdd-Windows-x86_64.zip
           fail_on_unmatched_files: false
