@@ -28,7 +28,7 @@ if [ "$OFFLINE" -eq 0 ]; then
     ./tools/fetch_latest_data.sh
 fi
 
-echo "--> Installing Rust CLI (rust_lib_mdd)..."
+echo "--> Installing Rust CLI (mdd_db_gen)..."
 # Run from rust/ so rustup picks up rust/rust-toolchain.toml; rustup resolves
 # the toolchain from the working directory, not from --path. Without this, a
 # rustup with no default toolchain (as in the snap build) has nothing to run.
@@ -60,7 +60,7 @@ rm -f assets/data/mdd.db assets/data/mil.json assets/data/data_version.json
 echo "--> Generating mdd.db using Rust CLI..."
 echo "    MDD: data/MDD.zip"
 echo "    MIL: $MIL_PATH"
-rust_lib_mdd --mdd data/MDD.zip --mil "$MIL_PATH"
+mdd_db_gen --mdd data/MDD.zip --mil "$MIL_PATH"
 
 # Verify generation
 for f in assets/data/mdd.db assets/data/mil.json; do
