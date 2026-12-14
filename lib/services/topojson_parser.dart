@@ -260,7 +260,25 @@ class TopoJsonParser {
           x += (coord[0] as num).toDouble();
           y += (coord[1] as num).toDouble();
         }
-        points.add(_applyTransform(x, y, transform));
+        final point = _applyTransform(x, y, transform);
+        // Antarctica closes along the pole from +180 to -180. Subdivide
+        // that edge so shortest-path projections don't wrap it to zero.
+        if (point.latitude < -89 && points.isNotEmpty) {
+          final previous = points.last;
+          final delta = point.longitude - previous.longitude;
+          if (previous.latitude < -89 && delta.abs() > 359) {
+            for (var i = 1; i < 4; i++) {
+              points.add(
+                MapCoordinate(
+                  previous.longitude + delta * i / 4,
+                  previous.latitude +
+                      (point.latitude - previous.latitude) * i / 4,
+                ),
+              );
+            }
+          }
+        }
+        points.add(point);
       }
       return isReversed ? points.reversed.toList() : points;
     }

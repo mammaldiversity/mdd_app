@@ -151,46 +151,10 @@ class ChartPalette {
     );
   }
 
-  /// Theme-harmonious, accessible bar color for Genus charts.
-  ///
-  /// Earth amber tone that contrasts >= 3:1 against card backgrounds and avoids
-  /// low-contrast tertiary colors in light theme.
-  static Color getGenusColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFFFFB74D) : const Color(0xFFB26A00);
-  }
-
-  /// Theme-harmonious, accessible bar color for Country charts.
-  ///
-  /// Pine/sage teal tone that complements MDD secondary tones while ensuring >= 3:1 contrast.
-  static Color getCountryColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFF4DB6AC) : const Color(0xFF00695C);
-  }
-
-  /// Theme-harmonious, accessible bar color for Decade charts.
-  static Color getDecadeColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFFFFB74D) : const Color(0xFFC25E00);
-  }
-
-  /// Theme-harmonious, accessible bar color for Year charts.
-  static Color getYearColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFF9FA8DA) : const Color(0xFF5E35B1);
-  }
-
-  /// Theme-harmonious, accessible bar color for Synonyms charts.
-  static Color getSynonymsColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFFCE93D8) : const Color(0xFF8E24AA);
-  }
-
-  /// Theme-harmonious, accessible bar color for Images bar charts.
-  static Color getImagesBarColor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? const Color(0xFF4DD0E1) : const Color(0xFF00838F);
-  }
+  static Color barColor(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xff6ed4b6)
+      : const Color(0xff10665b);
 
   /// Gain and loss colors for taxonomy change bars, e.g. splits against
   /// lumps.

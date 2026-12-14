@@ -232,9 +232,9 @@ class _ColumnPicker extends StatelessWidget {
           ),
       ],
       child: Container(
-        height: 36,
+        height: compact ? 36 : 32,
         constraints: BoxConstraints(minWidth: 36, maxWidth: compact ? 36 : 180),
-        padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 10),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 6),
         decoration: BoxDecoration(
           color: picked
               ? colorScheme.secondaryContainer

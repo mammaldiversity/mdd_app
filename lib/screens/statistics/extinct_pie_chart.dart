@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mdd/screens/statistics/chart_palette.dart';
+import 'package:mdd/screens/statistics/stats_bar_plot.dart';
 import 'package:mdd/screens/statistics/indicator.dart';
 import 'package:mdd/screens/statistics/responsive_pie_chart_layout.dart';
 import 'package:mdd/services/database/mdd_query.dart';
@@ -110,150 +111,16 @@ class _ExtinctPieChartState extends State<ExtinctPieChart> {
                     }).toList(),
                   ),
                 )
-              : _buildBarChart(data, colorScheme),
+              : StatsBarPlot(
+                  bars: data.map(
+                    (item) => StatBar(
+                      item.isExtinct == 1 ? 'Extinct' : 'Extant',
+                      item.count,
+                    ),
+                  ),
+                ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBarChart(
-    List<StatExtinctSpeciesResult> data,
-    ColorScheme colorScheme,
-  ) {
-    final double maxY = data.isEmpty
-        ? 1
-        : data.map((e) => e.count).reduce((a, b) => a > b ? a : b).toDouble();
-    final barColor = colorScheme.primary;
-
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.center,
-        groupsSpace: 48,
-        maxY: maxY * 1.15,
-        barTouchData: BarTouchData(
-          enabled: true,
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (group) => colorScheme.inverseSurface,
-            tooltipBorderRadius: BorderRadius.circular(8),
-            tooltipPadding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 6,
-            ),
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItem: (group, groupIndex, rod, rodIndex) {
-              final item = data[group.x.toInt()];
-              final isExtinct = item.isExtinct == 1;
-              final label = isExtinct ? 'Extinct' : 'Extant';
-              return BarTooltipItem(
-                '$label\n',
-                TextStyle(
-                  color: colorScheme.onInverseSurface.withValues(alpha: 0.8),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-                children: [
-                  TextSpan(
-                    text: '${rod.toY.toInt()} species',
-                    style: TextStyle(
-                      color: colorScheme.onInverseSurface,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 32,
-              getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= data.length) {
-                  return const SizedBox.shrink();
-                }
-                final label = data[idx].isExtinct == 1 ? 'Extinct' : 'Extant';
-                return SideTitleWidget(
-                  meta: meta,
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 42,
-              maxIncluded: false,
-              interval: maxY > 0 ? (maxY / 4).ceilToDouble() : 1,
-              getTitlesWidget: (value, meta) {
-                return SideTitleWidget(
-                  meta: meta,
-                  child: Text(
-                    value.toInt().toString(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          topTitles: const AxisTitles(
-            // Room for the top y-axis label.
-            axisNameWidget: SizedBox.shrink(),
-            axisNameSize: 10,
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: maxY > 0 ? (maxY / 4).ceilToDouble() : 1,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-            strokeWidth: 1,
-            dashArray: [4, 4],
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        barGroups: List.generate(data.length, (i) {
-          final item = data[i];
-          return BarChartGroupData(
-            x: i,
-            barRods: [
-              BarChartRodData(
-                toY: item.count.toDouble(),
-                gradient: LinearGradient(
-                  colors: [barColor.withValues(alpha: 0.85), barColor],
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                ),
-                width: 28,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(6),
-                ),
-              ),
-            ],
-          );
-        }),
-      ),
     );
   }
 

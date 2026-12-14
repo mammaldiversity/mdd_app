@@ -47,10 +47,7 @@ class SynonymTablePage extends ConsumerWidget {
         .when(
           data: (rows) => StatTablePage(
             title: _title,
-            infoText:
-                'All names and synonyms recorded in the MDD, with the valid '
-                'species each one belongs to. Tap a name to see its type '
-                'locality, citation, and other details.',
+            infoText: 'Select a name for its type locality and citation.',
             exportDefaultFileName: 'mdd_scientific_names',
             defaultSortColumnIndex: 3,
             // The query already orders by valid species, then year.

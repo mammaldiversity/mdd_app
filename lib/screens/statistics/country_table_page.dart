@@ -1,7 +1,6 @@
 import 'package:mdd/services/regions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mdd/screens/shared/info_card.dart';
 import 'package:mdd/screens/shared/rule_filter_panel.dart';
 import 'package:mdd/screens/statistics/chart_export_dialog.dart';
 import 'package:mdd/screens/statistics/country_species_page.dart';
@@ -231,13 +230,6 @@ class _CountryTablePageState extends ConsumerState<CountryTablePage> {
 
             return PagedTableView(
               leading: [
-                const InfoCard(
-                  text:
-                      'Explore statistics on mammal diversity for each country listed in MDD, '
-                      'including counts of orders, families, genera, extant species, and extinct species. '
-                      'Click on a country to explore its mammal diversity.',
-                ),
-                const SizedBox(height: 16),
                 TableFilterBar(
                   controller: _searchController,
                   hintText: 'Search country...',
@@ -251,25 +243,6 @@ class _CountryTablePageState extends ConsumerState<CountryTablePage> {
                   onRulesChanged: (value) => setState(() => _rules = value),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.swap_vert,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Tap any column header to sort ascending or descending',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
               ],
               title: 'Countries (${filteredList.length})',
               actions: [

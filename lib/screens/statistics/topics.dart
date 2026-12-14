@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/statistics/stat_table_page.dart';
+import 'package:mdd/screens/statistics/panel.dart';
 import 'package:mdd/screens/taxon/higher_taxon.dart';
 import 'package:mdd/services/providers/database.dart';
 import 'package:mdd/services/spatial_statistics.dart';
@@ -124,6 +125,9 @@ final topicProvider = StreamProvider.autoDispose.family<List<List<Object>>, Topi
       });
 });
 
+String _nameLabel(String label) =>
+    label.isEmpty ? label : label[0].toUpperCase() + label.substring(1);
+
 class TopicSummary extends ConsumerWidget {
   const TopicSummary(this.topic, {super.key});
   final Topic topic;
@@ -131,139 +135,124 @@ class TopicSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(mddInfoProvider).value;
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(topic.title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            ref
-                .watch(topicProvider(topic))
-                .when(
-                  loading: () => const LinearProgressIndicator(),
-                  error: (e, _) => TextButton(
-                    onPressed: () => ref.invalidate(topicProvider(topic)),
-                    child: const Text('Retry summary'),
+    final result = ref.watch(topicProvider(topic));
+    final formatLabel = topic == Topic.validity || topic == Topic.nomenclature
+        ? _nameLabel
+        : null;
+    return StatsPanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            topic.title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...result.when<List<Widget>>(
+            loading: () => [const LinearProgressIndicator()],
+            error: (e, _) => [
+              TextButton(
+                onPressed: () => ref.invalidate(topicProvider(topic)),
+                child: const Text('Retry summary'),
+              ),
+            ],
+            data: (rows) {
+              if (rows.isEmpty) return [const Text('No records available')];
+              final timeline = topic == Topic.timeline;
+              final sample = timeline
+                  ? rows.where((r) => r.last is int).toList().reversed.take(4)
+                  : rows.take(topic == Topic.single ? 8 : 4);
+              return [
+                if (topic == Topic.single)
+                  Text('${rows.length} genera with one accepted species'),
+                if (timeline)
+                  const Text(
+                    'Accepted species in this release, by year of description',
                   ),
-                  data: (rows) {
-                    if (rows.isEmpty) return const Text('No records available');
-                    final timeline = topic == Topic.timeline;
-                    final sample = timeline
-                        ? rows
-                              .where((r) => r.last is int)
-                              .toList()
-                              .reversed
-                              .take(4)
-                        : rows.take(4);
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                for (final row in sample)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
                       children: [
-                        if (topic == Topic.single)
-                          Text(
-                            '${rows.length} genera with one accepted species',
-                          ),
-                        if (topic == Topic.nomenclature)
-                          const Text(
-                            'A scientific name can have more than one status.',
-                          ),
-                        if (timeline)
-                          const Text(
-                            'Accepted species in this release, by year of description',
-                          ),
-                        for (final row in sample)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 5),
-                            child: Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              spacing: 12,
-                              children: [
-                                Text(
-                                  row.first.toString(),
-                                  style: theme.textTheme.titleSmall,
+                        Text(
+                          formatLabel?.call(row.first.toString()) ??
+                              row.first.toString(),
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        Text(switch (topic) {
+                          Topic.assessment => '${row[3]} DD · ${row[5]} NE',
+                          Topic.timeline => '${row.last} cumulative',
+                          Topic.orderPhotos || Topic.familyPhotos =>
+                            '${row[2]} / ${row[1]} · ${row.last}',
+                          _ => row.last.toString(),
+                        }),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: StatsTableButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => StatTablePage(
+                            title: topic.title,
+                            exportMetadata: {
+                              'MDD release': version?.version ?? '—',
+                              if (topic == Topic.orderPhotos ||
+                                  topic == Topic.familyPhotos)
+                                'MIL release': version?.milVersion ?? '—',
+                            },
+                            exportDefaultFileName: 'mdd_${topic.name}',
+                            defaultSortColumnIndex: switch (topic) {
+                              Topic.assessment => 2,
+                              Topic.orderPhotos || Topic.familyPhotos => 3,
+                              Topic.validity || Topic.nomenclature => 1,
+                              _ => 0,
+                            },
+                            defaultSortAscending:
+                                topic == Topic.single ||
+                                topic == Topic.timeline,
+                            rowsInDefaultOrder: true,
+                            columns: [
+                              for (final (i, c) in topic.columns.indexed)
+                                StatTableColumn(
+                                  title: c,
+                                  formatLabel: i == 0 ? formatLabel : null,
+                                  numeric: i > 0 && topic != Topic.single,
                                 ),
-                                Text(switch (topic) {
-                                  Topic.assessment =>
-                                    '${row[3]} DD · ${row[5]} NE',
-                                  Topic.timeline => '${row.last} cumulative',
-                                  Topic.orderPhotos || Topic.familyPhotos =>
-                                    '${row[2]} / ${row[1]} · ${row.last}',
-                                  _ => row.last.toString(),
-                                }),
-                              ],
-                            ),
-                          ),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            icon: const Icon(Icons.arrow_forward, size: 16),
-                            label: const Text('View table and export'),
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => StatTablePage(
-                                  title: topic.title,
-                                  infoText:
-                                      'MDD ${version?.version ?? "—"} · ${topic.columns.join(" · ")}',
-                                  exportDefaultFileName: 'mdd_${topic.name}',
-                                  defaultSortColumnIndex: switch (topic) {
-                                    Topic.assessment => 2,
-                                    Topic.orderPhotos ||
-                                    Topic.familyPhotos => 3,
-                                    Topic.validity || Topic.nomenclature => 1,
-                                    _ => 0,
-                                  },
-                                  defaultSortAscending:
-                                      topic == Topic.single ||
-                                      topic == Topic.timeline,
-                                  rowsInDefaultOrder: true,
-                                  columns: [
-                                    for (final (i, c) in topic.columns.indexed)
-                                      StatTableColumn(
-                                        title: c,
-                                        numeric: i > 0 && topic != Topic.single,
-                                      ),
-                                    const StatTableColumn(title: 'MDD release'),
-                                    if (topic == Topic.orderPhotos ||
-                                        topic == Topic.familyPhotos)
-                                      const StatTableColumn(
-                                        title: 'MIL release',
-                                      ),
-                                  ],
-                                  rows: [
-                                    for (final row in rows)
-                                      StatTableRow(
-                                        values: [
-                                          ...row,
-                                          version?.version ?? '—',
-                                          if (topic == Topic.orderPhotos ||
-                                              topic == Topic.familyPhotos)
-                                            version?.milVersion ?? '—',
-                                        ],
-                                        searchText: row.join(' '),
-                                        onTap: topic == Topic.single
-                                            ? (ctx) => openHigherTaxonPage(
-                                                ctx,
-                                                TaxonRank.genus,
-                                                row[1] as String,
-                                              )
-                                            : null,
-                                      ),
-                                  ],
+                            ],
+                            rows: [
+                              for (final row in rows)
+                                StatTableRow(
+                                  values: row,
+                                  searchText: row.join(' '),
+                                  onTap: topic == Topic.single
+                                      ? (ctx) => openHigherTaxonPage(
+                                          ctx,
+                                          TaxonRank.genus,
+                                          row[1] as String,
+                                        )
+                                      : null,
                                 ),
-                              ),
-                            ),
+                            ],
                           ),
                         ),
-                      ],
-                    );
-                  },
+                      ),
+                    ),
+                  ),
                 ),
-          ],
-        ),
+              ];
+            },
+          ),
+        ],
       ),
     );
   }
@@ -299,7 +288,10 @@ class OverviewTotals extends StatelessWidget {
             Text(
               '${stats.totalSpeciesCount - extinct} living · $extinct recently extinct',
             ),
-            const Divider(height: 28),
+            Divider(
+              height: 28,
+              color: theme.colorScheme.onPrimaryContainer.withAlpha(140),
+            ),
             Wrap(
               spacing: 24,
               runSpacing: 12,

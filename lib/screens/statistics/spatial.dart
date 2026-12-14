@@ -2,8 +2,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
+import 'package:mdd/screens/statistics/chart_palette.dart';
 import 'package:mdd/screens/statistics/country_species_page.dart';
 import 'package:mdd/screens/statistics/stat_table_page.dart';
+import 'package:mdd/screens/statistics/panel.dart';
+import 'package:mdd/screens/statistics/stats_picker.dart';
 import 'package:mdd/screens/taxon/distribution_map.dart';
 import 'package:mdd/services/distribution_map_style.dart';
 import 'package:mdd/services/natural_earth.dart';
@@ -36,94 +39,65 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
     allLiving: allLiving,
     includeExtinct: includeExtinct && metric != SpatialMetric.threat,
   );
-  Widget picker<T>(
-    String label,
-    T value,
-    List<T> options,
-    String Function(T) title,
-    void Function(T) select,
-  ) {
-    return PopupMenuButton<T>(
-      tooltip: label,
-      initialValue: value,
-      onSelected: (v) => setState(() => select(v)),
-      itemBuilder: (_) => [
-        for (final v in options) PopupMenuItem(value: v, child: Text(title(v))),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                title(value),
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSecondaryContainer,
-                ),
-              ),
-            ),
-            const Icon(Icons.arrow_drop_down),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final f = filter;
     final result = ref.watch(spatialResultsProvider(f));
     final version = ref.watch(mddInfoProvider).value?.version ?? '—';
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+    final rows = result.value;
+    final tableButton = rows == null || rows.isEmpty
+        ? null
+        : Center(
+            child: StatsTableButton(
+              onPressed: () => _table(rows, f, version),
+              label: 'View region table',
+            ),
+          );
+    final list = ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            picker(
-              'Measure',
-              metric,
-              SpatialMetric.values,
-              (v) => v.label,
-              (v) => metric = v,
+            StatsPicker(
+              label: 'Measure',
+              value: metric,
+              options: SpatialMetric.values,
+              title: (v) => v.label,
+              onSelected: (v) => setState(() => metric = v),
             ),
-            picker(
-              'Distribution',
-              occurrence,
-              Occurrence.values,
-              (v) => v.label,
-              (v) => occurrence = v,
+            StatsPicker(
+              label: 'Distribution',
+              value: occurrence,
+              options: Occurrence.values,
+              title: (v) => v.label,
+              onSelected: (v) => setState(() => occurrence = v),
             ),
             if (metric != SpatialMetric.threat)
-              picker(
-                'Species',
-                includeExtinct,
-                [false, true],
-                (v) => v ? 'All species' : 'Living',
-                (v) => includeExtinct = v,
+              StatsPicker(
+                label: 'Species',
+                value: includeExtinct,
+                options: [false, true],
+                title: (v) => v ? 'All species' : 'Living',
+                onSelected: (v) => setState(() => includeExtinct = v),
               ),
             if (metric == SpatialMetric.taxa)
-              picker(
-                'Rank',
-                rank,
-                RankCount.values,
-                (v) => v.name,
-                (v) => rank = v,
+              StatsPicker(
+                label: 'Rank',
+                value: rank,
+                options: RankCount.values,
+                title: (v) => v.name,
+                onSelected: (v) => setState(() => rank = v),
               ),
             if (metric == SpatialMetric.threat)
-              picker(
-                'Denominator',
-                allLiving,
-                [false, true],
-                (v) => v ? 'All living' : 'LC, NT, VU, EN, CR',
-                (v) => allLiving = v,
+              StatsPicker(
+                label: 'Denominator',
+                value: allLiving,
+                options: [false, true],
+                title: (v) => v ? 'All living' : 'LC, NT, VU, EN, CR',
+                onSelected: (v) => setState(() => allLiving = v),
               ),
           ],
         ),
@@ -153,110 +127,151 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
             }
             final largest = rows.take(top).map((r) => r.total).reduce(math.max);
             final map = _RegionMap(rows: rows, filter: f);
-            final bars = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            final toolbar = Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      f.unit,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    picker(
-                      'Ranking length',
-                      top,
-                      [10, 15, 25],
-                      (v) => 'Top $v',
-                      (v) => top = v,
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _table(rows, f, version),
-                      icon: const Icon(Icons.table_chart_outlined),
-                      label: Text('All ${rows.length} regions · Export'),
-                    ),
-                  ],
+                Text(f.unit, style: Theme.of(context).textTheme.titleMedium),
+                StatsPicker.topCount(
+                  value: top,
+                  onSelected: (v) => setState(() => top = v),
                 ),
-                for (final r in rows.take(top))
-                  _RegionBar(row: r, filter: f, largest: largest),
               ],
             );
+
+            final bars = [
+              for (final r in rows.take(top))
+                _RegionBar(row: r, filter: f, largest: largest),
+            ];
             return LayoutBuilder(
-              builder: (_, size) => size.maxWidth >= 850
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              builder: (_, size) {
+                if (size.maxWidth < 850) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [map, toolbar, ...bars],
+                  );
+                }
+                // Size the row from the map so longer rankings scroll independently.
+                return Table(
+                  columnWidths: const {
+                    0: FlexColumnWidth(6),
+                    1: FixedColumnWidth(16),
+                    2: FlexColumnWidth(5),
+                  },
+                  children: [
+                    TableRow(
                       children: [
-                        Expanded(flex: 6, child: map),
-                        const SizedBox(width: 24),
-                        Expanded(flex: 5, child: bars),
+                        StatsPanel(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 340),
+                            child: map,
+                          ),
+                        ),
+                        const SizedBox.shrink(),
+                        TableCell(
+                          verticalAlignment: TableCellVerticalAlignment.fill,
+                          child: StatsPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                toolbar,
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  child: ScrollbarTheme(
+                                    data: ScrollbarTheme.of(context).copyWith(
+                                      thumbVisibility:
+                                          const WidgetStatePropertyAll(true),
+                                    ),
+                                    child: ListView(
+                                      key: ValueKey((f, top)),
+                                      primary: false,
+                                      padding: const EdgeInsets.only(right: 12),
+                                      children: bars,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                if (tableButton != null) tableButton,
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
-                    )
-                  : Column(children: [map, bars]),
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),
       ],
     );
+    return LayoutBuilder(
+      builder: (_, size) {
+        // Account for the list's horizontal padding at the panel breakpoint.
+        if (size.maxWidth - 32 >= 850 || tableButton == null) return list;
+        return StatsTableFooter(body: list, button: tableButton);
+      },
+    );
   }
 
   void _table(List<RegionSummary> rows, SpatialFilter f, String version) {
     final scope = f.includeExtinct ? 'All species' : 'Living';
+    final combined = f.occurrence == Occurrence.both;
+    // Keep the selected measure first so the sort indicator follows the ranking.
+    final fields = <String, Object Function(RegionSummary)>{
+      if (f.metric == SpatialMetric.threat) ...{
+        if (f.allLiving)
+          '% of living': (r) => percentage(r.threatened, r.living),
+        '% of LC–CR': (r) => percentage(r.threatened, r.assessed),
+        if (!f.allLiving)
+          '% of living': (r) => percentage(r.threatened, r.living),
+        'Threatened': (r) => r.threatened,
+        'LC–CR': (r) => r.assessed,
+        'Living': (r) => r.living,
+      } else ...{
+        if (f.metric == SpatialMetric.taxa) ...{
+          if (f.rank == RankCount.orders) 'Orders': (r) => r.orders,
+          if (f.rank == RankCount.families) 'Families': (r) => r.families,
+          if (f.rank == RankCount.genera) 'Genera': (r) => r.genera,
+        },
+        if (f.metric == SpatialMetric.records && combined)
+          'Predicted %': (r) => _value(f, r),
+        'Species': (r) => r.total,
+        if (combined) ...{
+          'Known': (r) => r.known,
+          'Predicted': (r) => r.predicted,
+        },
+      },
+    };
     Navigator.push(
       context,
       MaterialPageRoute<void>(
         builder: (_) => StatTablePage(
           title: f.metric.label,
-          infoText:
-              'MDD $version · $scope · ${occurrence.label}. $_note Tap a region for the selected species.',
+          infoText: f.metric == SpatialMetric.species
+              ? ''
+              : '$scope · ${f.occurrence.label}',
+          exportMetadata: {
+            'Distribution': f.occurrence.label,
+            'Scope': scope,
+            'MDD release': version,
+          },
           exportDefaultFileName: 'mdd_regions_${metric.name}',
           defaultSortColumnIndex: 1,
           defaultSortAscending: false,
           rowsInDefaultOrder: true,
           regionSearch: true,
           columns: [
-            for (final (i, title) in [
-              'Country / territory',
-              f.unit,
-              'Known',
-              'Predicted',
-              'Total',
-              'Orders',
-              'Families',
-              'Genera',
-              'Threatened',
-              'LC to CR',
-              'Living',
-              '% of LC to CR',
-              '% of living',
-              'Distribution',
-              'Scope',
-              'MDD release',
-            ].indexed)
-              StatTableColumn(title: title, numeric: i > 0 && i <= 12),
+            const StatTableColumn(title: 'Country / territory'),
+            for (final name in fields.keys)
+              StatTableColumn(title: name, numeric: true),
           ],
           rows: [
             for (final r in rows)
               StatTableRow(
                 searchText: r.name,
-                values: [
-                  r.name,
-                  f.percent ? _value(f, r) : f.value(r)!.toInt(),
-                  r.known,
-                  r.predicted,
-                  r.total,
-                  r.orders,
-                  r.families,
-                  r.genera,
-                  r.threatened,
-                  r.assessed,
-                  r.living,
-                  percentage(r.threatened, r.assessed),
-                  percentage(r.threatened, r.living),
-                  f.occurrence.label,
-                  scope,
-                  version,
-                ],
+                values: [r.name, for (final field in fields.values) field(r)],
                 onTap: (ctx) => _open(ctx, r),
               ),
           ],
@@ -298,12 +313,10 @@ class _RegionBar extends StatelessWidget {
       ),
     );
     final theme = Theme.of(context);
-    final known = theme.brightness == Brightness.dark
-        ? const Color(0xff6ed4b6)
-        : const Color(0xff10665b);
+    final known = ChartPalette.barColor(context);
     final predicted = theme.brightness == Brightness.dark
         ? const Color(0xffffbc54)
-        : const Color(0xffc67608);
+        : const Color(0xffa85b00);
     return InkWell(
       onTap: () => _open(context, r),
       child: Padding(
@@ -433,7 +446,7 @@ class _RegionMap extends ConsumerWidget {
       ],
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -458,6 +471,7 @@ class _RegionMap extends ConsumerWidget {
                         child: DistributionMapView(
                           data: data,
                           levelColors: colors,
+                          worldView: true,
                         ),
                       ),
                     ),

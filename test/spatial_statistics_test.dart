@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mdd/screens/statistics/page.dart';
+import 'package:mdd/screens/statistics/panel.dart';
+import 'package:mdd/screens/statistics/stat_table_page.dart';
 import 'package:mdd/screens/statistics/topics.dart';
 import 'package:mdd/services/database/database.dart';
 import 'package:mdd/services/database/mdd_query.dart';
@@ -150,6 +152,20 @@ void main() {
     expect(threat.value(RegionSummary('ID', [record(4, 'DD')])), isNull);
     expect(threat.value(RegionSummary('ID', [record(5, 'LC')])), 0);
   });
+  test('Antarctic mainland closes along the pole without wrapping', () {
+    final topology =
+        jsonDecode(File(mddRegionsAsset).readAsStringSync())
+            as Map<String, dynamic>;
+    final antarctica = TopoJsonParser.parseLevels(topology, {'AQ': 2});
+    final mainland = antarctica.polygons.singleWhere(
+      (p) => p.rings.first.any((point) => point.latitude < -89),
+    );
+    expect(mainland.level, 2);
+    final ring = mainland.rings.first;
+    for (var i = 1; i < ring.length; i++) {
+      expect((ring[i].longitude - ring[i - 1].longitude).abs(), lessThan(180));
+    }
+  });
   test('point territories have transformed coordinates, bounds and levels', () {
     final topology =
         jsonDecode(File(mddRegionsAsset).readAsStringSync())
@@ -291,47 +307,155 @@ void main() {
       expect((await db.select(db.milData).get()).single.milId, 'new');
     },
   );
-  testWidgets('Stats opens to combined spatial data on phone and desktop', (
+  testWidgets('paired summaries resize and align after unequal results load', (
     tester,
   ) async {
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    tester.view.physicalSize = const Size(360, 780);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           mddInfoProvider.overrideWith(
             (_) async => const MddInfoData(version: 'v2.5'),
           ),
-          regionIndexProvider.overrideWith(
-            (_) => Stream.value({
-              'ID': [record(1, 'LC'), record(2, 'EN', predicted: true)],
-            }),
+          topicProvider(Topic.validity).overrideWith(
+            (_) => Stream.value([
+              <Object>['species', 10],
+            ]),
+          ),
+          topicProvider(Topic.nomenclature).overrideWith(
+            (_) => Stream.value([
+              for (var i = 0; i < 4; i++) <Object>['status $i', i],
+            ]),
           ),
         ],
-        child: MaterialApp(
-          darkTheme: ThemeData.dark(),
-          themeMode: ThemeMode.dark,
-          home: const MddStats(),
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatsPanelRow(
+                isWide: true,
+                chart1: TopicSummary(Topic.validity),
+                chart2: TopicSummary(Topic.nomenclature),
+              ),
+            ),
+          ),
         ),
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-    expect(find.text('Known + Predicted'), findsOneWidget);
-    expect(find.text('1 known'), findsOneWidget);
-    expect(find.text('1 predicted'), findsOneWidget);
-    await tester.tap(find.text('Known + Predicted'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('Known only'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    tester.view.physicalSize = const Size(1200, 860);
-    await tester.pump();
-    expect(find.text('1 predicted'), findsNothing);
-    expect(find.text('1 known'), findsOneWidget);
+    expect(find.text('Species'), findsOneWidget);
+    expect(find.text('Status 3'), findsOneWidget);
+    expect(find.text('Scientific names grouped by validity.'), findsNothing);
+    expect(
+      find.text('A scientific name can have more than one status.'),
+      findsNothing,
+    );
+    final panels = find.byType(StatsPanel);
+    expect(
+      tester.getSize(panels.first).height,
+      tester.getSize(panels.last).height,
+    );
+    final buttons = find.byType(StatsTableButton);
+    expect(find.text('View table'), findsNWidgets(2));
+    expect(
+      tester.getCenter(buttons.first).dx,
+      tester.getCenter(panels.first).dx,
+    );
+    expect(tester.getCenter(buttons.last).dx, tester.getCenter(panels.last).dx);
+    expect(
+      tester.getCenter(buttons.first).dy,
+      tester.getCenter(buttons.last).dy,
+    );
+    await tester.tap(buttons.last);
+    await tester.pumpAndSettle();
+    expect(find.text('Status 3'), findsOneWidget);
+    final table = tester.widget<StatTablePage>(find.byType(StatTablePage));
+    expect(table.rows.last.values.first, 'status 3');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Stats opens to Overview, then combined Spatial on phone and desktop',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      tester.view.physicalSize = const Size(360, 780);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            mddInfoProvider.overrideWith(
+              (_) async => const MddInfoData(version: 'v2.5'),
+            ),
+            regionIndexProvider.overrideWith(
+              (_) => Stream.value({
+                'ID': [record(1, 'LC'), record(2, 'EN', predicted: true)],
+              }),
+            ),
+          ],
+          child: MaterialApp(
+            darkTheme: ThemeData.dark(),
+            themeMode: ThemeMode.dark,
+            home: const MddStats(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        DefaultTabController.of(tester.element(find.byType(TabBarView))).index,
+        0,
+      );
+      expect(
+        tester.getCenter(find.text('Overview')).dx,
+        lessThan(tester.getCenter(find.text('Spatial')).dx),
+      );
+      expect(find.byType(TabBar), findsNothing);
+      expect(find.text('More'), findsOneWidget);
+      await tester.tap(find.text('Spatial'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.text('Known + Predicted'), findsOneWidget);
+      expect(find.text('1 known'), findsOneWidget);
+      expect(find.text('1 predicted'), findsOneWidget);
+      expect(
+        tester.getCenter(find.text('View region table')).dy,
+        greaterThan(700),
+      );
+      await tester.tap(find.text('Known + Predicted'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.text('Known only'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      tester.view.physicalSize = const Size(1200, 860);
+      await tester.pump();
+      expect(find.byType(TabBar), findsOneWidget);
+      expect(find.text('More'), findsNothing);
+      final panels = find.byType(StatsPanel);
+      expect(panels, findsNWidgets(2));
+      expect(
+        tester.getSize(panels.first).height,
+        tester.getSize(panels.last).height,
+      );
+      expect(
+        tester.getCenter(find.text('View region table')).dy,
+        greaterThan(tester.getCenter(find.text('1 known')).dy),
+      );
+      expect(find.text('1 predicted'), findsNothing);
+      expect(find.text('1 known'), findsOneWidget);
+      await tester.tap(find.text('View region table'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final table = tester.widget<StatTablePage>(find.byType(StatTablePage));
+      expect(table.columns.map((column) => column.title), [
+        'Country / territory',
+        'Species',
+      ]);
+      expect(table.infoText, isEmpty);
+      expect(table.exportMetadata['Scope'], 'Living');
+      expect(table.rows.single.values, ['Indonesia', 1]);
+      expect(table.exportMetadata['MDD release'], 'v2.5');
+      expect(table.exportMetadata['Distribution'], 'Known only');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

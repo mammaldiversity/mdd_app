@@ -505,6 +505,7 @@ class _PaginationBar extends StatelessWidget {
                 ],
                 const SizedBox(width: 8),
                 DropdownButton<int>(
+                  isDense: true,
                   value: rowsPerPage,
                   underline: const SizedBox.shrink(),
                   borderRadius: BorderRadius.circular(12),

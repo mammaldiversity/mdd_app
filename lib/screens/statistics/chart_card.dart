@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mdd/screens/shared/card.dart';
+import 'package:mdd/screens/statistics/panel.dart';
 
 class ChartCard extends StatelessWidget {
   final String title;
@@ -18,55 +18,49 @@ class ChartCard extends StatelessWidget {
     this.action,
     this.footer,
     this.onViewTable,
-    this.viewTableLabel = 'View Table',
+    this.viewTableLabel = 'View table',
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final headerAction = action;
+    final effectiveFooter =
+        footer ??
+        (onViewTable == null
+            ? null
+            : StatsTableButton(onPressed: onViewTable!, label: viewTableLabel));
 
-    final Widget? headerAction = action;
-
-    Widget? effectiveFooter = footer;
-    if (effectiveFooter == null && onViewTable != null) {
-      effectiveFooter = Center(
-        child: OutlinedButton.icon(
-          onPressed: onViewTable,
-          icon: const Icon(Icons.table_chart_outlined, size: 18),
-          label: Text(viewTableLabel),
-          style: OutlinedButton.styleFrom(
-            elevation: 0,
-            side: BorderSide(color: colorScheme.outlineVariant),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return CommonCard(
-      title: title,
-      action: headerAction,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHigh.withAlpha(120),
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(15),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: height, child: chart),
-            if (effectiveFooter != null) ...[
-              const SizedBox(height: 12),
-              effectiveFooter,
+    return StatsPanel(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (headerAction != null) headerAction,
             ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(height: height, child: chart),
+
+          if (effectiveFooter != null) ...[
+            const SizedBox(height: 12),
+            Flexible(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: effectiveFooter,
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

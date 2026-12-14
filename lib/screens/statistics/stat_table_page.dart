@@ -1,7 +1,6 @@
 import 'package:mdd/services/regions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mdd/screens/shared/info_card.dart';
 import 'package:mdd/screens/shared/rule_filter_panel.dart';
 import 'package:mdd/screens/statistics/chart_export_dialog.dart';
 import 'package:mdd/screens/statistics/paged_table.dart';
@@ -17,12 +16,14 @@ class StatTableColumn {
     this.numeric = false,
     this.isItalic = false,
     this.tooltip = '',
+    this.formatLabel,
   });
 
   final String title;
   final bool numeric;
   final bool isItalic;
   final String tooltip;
+  final String Function(String)? formatLabel;
 }
 
 class StatTableRow {
@@ -44,7 +45,8 @@ class StatTablePage extends ConsumerStatefulWidget {
   const StatTablePage({
     super.key,
     required this.title,
-    required this.infoText,
+    this.infoText = '',
+    this.exportMetadata = const {},
     required this.exportDefaultFileName,
     required this.columns,
     required this.rows,
@@ -57,6 +59,9 @@ class StatTablePage extends ConsumerStatefulWidget {
 
   final String title;
   final String infoText;
+
+  /// Constants kept in downloaded rows without repeating them on screen.
+  final Map<String, String> exportMetadata;
   final String exportDefaultFileName;
   final List<StatTableColumn> columns;
   final List<StatTableRow> rows;
@@ -216,8 +221,14 @@ class _StatTablePageState extends ConsumerState<StatTablePage> {
       await Future.delayed(const Duration(milliseconds: 300));
       if (!mounted) return;
 
-      final headers = widget.columns.map((c) => c.title).toList();
-      final rows = dataToExport.map((r) => r.values).toList();
+      final headers = [
+        for (final c in widget.columns) c.title,
+        ...widget.exportMetadata.keys,
+      ];
+      final rows = [
+        for (final r in dataToExport)
+          [...r.values, ...widget.exportMetadata.values],
+      ];
 
       final exporter = TableDataExporter(
         fileName: settings.fileName,
@@ -261,14 +272,25 @@ class _StatTablePageState extends ConsumerState<StatTablePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: widget.infoText.isEmpty
+            ? Text(widget.title)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.title),
+                  Text(
+                    widget.infoText,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
         actions: [...widget.appBarActions, const HomeButton()],
       ),
       body: SafeArea(
         child: PagedTableView(
           leading: [
-            InfoCard(text: widget.infoText),
-            const SizedBox(height: 16),
             TableFilterBar(
               controller: _searchController,
               hintText: 'Search table...',
@@ -288,8 +310,6 @@ class _StatTablePageState extends ConsumerState<StatTablePage> {
               onRulesChanged: (value) => setState(() => _rules = value),
             ),
             const SizedBox(height: 12),
-            const StatTableSortHint(),
-            const SizedBox(height: 8),
           ],
           title: 'Records (${filteredList.length})',
           actions: [
@@ -319,34 +339,6 @@ class _StatTablePageState extends ConsumerState<StatTablePage> {
           source: tableSource,
         ),
       ),
-    );
-  }
-}
-
-class StatTableSortHint extends StatelessWidget {
-  const StatTableSortHint({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(
-          Icons.swap_vert,
-          size: 16,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            'Tap any column header to sort ascending or descending',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -424,7 +416,8 @@ class _StatDataTableSource extends DataTableSource {
       cells: List.generate(columns.length, (colIdx) {
         final val = colIdx < item.values.length ? item.values[colIdx] : '';
         final col = columns[colIdx];
-        final displayText = col.numeric ? _formatNumber(val) : val.toString();
+        final textValue = col.numeric ? _formatNumber(val) : val.toString();
+        final displayText = col.formatLabel?.call(textValue) ?? textValue;
         final isLink = onTap != null && colIdx == 0;
 
         final text = Text(

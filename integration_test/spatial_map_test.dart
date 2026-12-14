@@ -46,6 +46,9 @@ void main() {
           ),
         ),
       );
+      await tester.tap(find.text('Spatial'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       for (
         var i = 0;
         i < 60 && find.byType(DistributionMapView).evaluate().isEmpty;

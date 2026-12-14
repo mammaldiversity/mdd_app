@@ -157,7 +157,14 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
 /// Countries drawn on whichever map renderer is in use: by known or
 /// predicted status, or as a heatmap when [levelColors] is given.
 class DistributionMapView extends ConsumerWidget {
-  const DistributionMapView({super.key, required this.data, this.levelColors});
+  const DistributionMapView({
+    super.key,
+    required this.data,
+    this.levelColors,
+    this.worldView = false,
+  });
+
+  final bool worldView;
 
   final DistributionMapData data;
 
@@ -170,6 +177,7 @@ class DistributionMapView extends ConsumerWidget {
         ? _MapLibreDistributionMap(data: data, levelColors: levelColors)
         : _FlutterMapDistributionMap(
             key: ObjectKey(data),
+            worldView: worldView,
             data: data,
             levelColors: levelColors,
           );
@@ -350,7 +358,9 @@ class _FlutterMapDistributionMap extends ConsumerStatefulWidget {
     super.key,
     required this.data,
     this.levelColors,
+    required this.worldView,
   });
+  final bool worldView;
 
   final DistributionMapData data;
   final List<Color>? levelColors;
@@ -377,7 +387,22 @@ class _FlutterMapDistributionMapState
         return const Center(child: CircularProgressIndicator());
       }
       final colorScheme = Theme.of(context).colorScheme;
-      final bounds = _flutterBounds(widget.data.bounds);
+      // Keep a single world across the statistics map, independent of which
+      // regions have data. Species views still fit their own distribution.
+      final bounds = widget.worldView
+          ? flutter_map.LatLngBounds(
+              const latlong.LatLng(-56, -180),
+              const latlong.LatLng(75, 180),
+            )
+          : _flutterBounds(widget.data.bounds);
+      final fit = bounds == null
+          ? null
+          : flutter_map.CameraFit.bounds(
+              bounds: bounds,
+              padding: widget.worldView
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.all(24),
+            );
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final vectorStyle = mapLibreIsExpected
           ? null
@@ -400,12 +425,7 @@ class _FlutterMapDistributionMapState
                     flutter_map.InteractiveFlag.all &
                     ~flutter_map.InteractiveFlag.rotate,
               ),
-              initialCameraFit: bounds == null
-                  ? null
-                  : flutter_map.CameraFit.bounds(
-                      bounds: bounds,
-                      padding: const EdgeInsets.all(24),
-                    ),
+              initialCameraFit: fit,
             ),
             children: [
               ColoredBox(color: colorScheme.surface),
@@ -502,15 +522,10 @@ class _FlutterMapDistributionMapState
                 (_controller.camera.zoom - 1).clamp(1, 16).toDouble(),
               ),
               onReset: () {
-                if (bounds == null) {
+                if (fit == null) {
                   _controller.move(const latlong.LatLng(18, 0), 1);
                 } else {
-                  _controller.fitCamera(
-                    flutter_map.CameraFit.bounds(
-                      bounds: bounds,
-                      padding: const EdgeInsets.all(24),
-                    ),
-                  );
+                  _controller.fitCamera(fit);
                 }
               },
             ),

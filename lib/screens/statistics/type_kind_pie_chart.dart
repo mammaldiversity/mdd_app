@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mdd/screens/statistics/chart_palette.dart';
+import 'package:mdd/screens/statistics/stats_bar_plot.dart';
 import 'package:mdd/screens/statistics/indicator.dart';
 import 'package:mdd/screens/statistics/responsive_pie_chart_layout.dart';
 import 'package:mdd/services/statistics.dart';
@@ -104,181 +105,11 @@ class _TypeKindPieChartState extends State<TypeKindPieChart> {
                     }).toList(),
                   ),
                 )
-              : _buildBarChart(data, colorScheme),
+              : StatsBarPlot(
+                  bars: data.map((item) => StatBar(item.key, item.value)),
+                ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBarChart(
-    List<MapEntry<String, int>> data,
-    ColorScheme colorScheme,
-  ) {
-    final double maxY = data
-        .map((e) => e.value)
-        .reduce((a, b) => a > b ? a : b)
-        .toDouble();
-
-    // In bar plot mode, use a single uniform theme-harmonious color for all bars
-    final barColor = colorScheme.primary;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final requiredWidth = data.length * 36.0 + 40.0;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Container(
-            width: requiredWidth > constraints.maxWidth
-                ? requiredWidth
-                : constraints.maxWidth,
-            alignment: Alignment.center,
-            child: SizedBox(
-              width: requiredWidth,
-              child: BarChart(
-                BarChartData(
-                  alignment: BarChartAlignment.spaceAround,
-                  maxY: maxY * 1.15,
-                  barTouchData: BarTouchData(
-                    enabled: true,
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (group) => colorScheme.inverseSurface,
-                      tooltipBorderRadius: BorderRadius.circular(8),
-                      tooltipPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      fitInsideHorizontally: true,
-                      fitInsideVertically: true,
-                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                        final item = data[group.x.toInt()];
-                        return BarTooltipItem(
-                          '${item.key}\n',
-                          TextStyle(
-                            color: colorScheme.onInverseSurface.withValues(
-                              alpha: 0.8,
-                            ),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: '${rod.toY.toInt()} species',
-                              style: TextStyle(
-                                color: colorScheme.onInverseSurface,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  titlesData: FlTitlesData(
-                    show: true,
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 50,
-                        getTitlesWidget: (value, meta) {
-                          final idx = value.toInt();
-                          if (idx < 0 || idx >= data.length) {
-                            return const SizedBox.shrink();
-                          }
-                          String label = data[idx].key;
-                          if (label.length > 10) {
-                            label = '${label.substring(0, 8)}...';
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 8.0),
-                            child: Transform.rotate(
-                              angle: -0.7,
-                              child: Text(
-                                label,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 42,
-                        maxIncluded: false,
-                        interval: maxY > 0 ? (maxY / 4).ceilToDouble() : 1,
-                        getTitlesWidget: (value, meta) {
-                          return SideTitleWidget(
-                            meta: meta,
-                            child: Text(
-                              value.toInt().toString(),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w500,
-                                color: colorScheme.onSurface,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    topTitles: const AxisTitles(
-                      // Room for the top y-axis label.
-                      axisNameWidget: SizedBox.shrink(),
-                      axisNameSize: 10,
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                  ),
-                  gridData: FlGridData(
-                    show: true,
-                    drawVerticalLine: false,
-                    horizontalInterval: maxY > 0
-                        ? (maxY / 4).ceilToDouble()
-                        : 1,
-                    getDrawingHorizontalLine: (value) => FlLine(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-                      strokeWidth: 1,
-                      dashArray: [4, 4],
-                    ),
-                  ),
-                  borderData: FlBorderData(show: false),
-                  barGroups: List.generate(data.length, (i) {
-                    final item = data[i];
-                    return BarChartGroupData(
-                      x: i,
-                      barRods: [
-                        BarChartRodData(
-                          toY: item.value.toDouble(),
-                          gradient: LinearGradient(
-                            colors: [
-                              barColor.withValues(alpha: 0.85),
-                              barColor,
-                            ],
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                          ),
-                          width: 18,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(5),
-                          ),
-                        ),
-                      ],
-                    );
-                  }),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 

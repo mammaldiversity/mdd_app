@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/explore/explore_page.dart';
 import 'package:mdd/screens/statistics/spatial.dart';
+import 'package:mdd/screens/statistics/stats_navigation.dart';
 import 'package:mdd/screens/statistics/topics.dart';
+import 'package:mdd/screens/statistics/panel.dart';
 import 'package:mdd/screens/home/release_changes.dart';
 import 'package:mdd/services/providers/database.dart';
 import 'package:mdd/screens/statistics/chart_card.dart';
@@ -31,7 +33,7 @@ import 'package:mdd/services/taxon_tree.dart';
 StatTablePage orderTablePage(MddStatistics stats) {
   return StatTablePage(
     title: 'Species Diversity by Order',
-    infoText: 'Complete summary of mammal species counts per taxonomic order.',
+
     exportDefaultFileName: 'order_diversity',
     defaultSortColumnIndex: 1,
     defaultSortAscending: false,
@@ -59,7 +61,7 @@ StatTablePage orderTablePage(MddStatistics stats) {
 StatTablePage familyTablePage(MddStatistics stats) {
   return StatTablePage(
     title: 'Species Diversity by Family',
-    infoText: 'Complete summary of mammal species counts per taxonomic family.',
+
     exportDefaultFileName: 'family_diversity',
     defaultSortColumnIndex: 1,
     defaultSortAscending: false,
@@ -87,7 +89,7 @@ StatTablePage familyTablePage(MddStatistics stats) {
 StatTablePage genusTablePage(MddStatistics stats) {
   return StatTablePage(
     title: 'Species Diversity by Genus',
-    infoText: 'Complete summary of mammal species counts per genus.',
+
     exportDefaultFileName: 'genus_diversity',
     defaultSortColumnIndex: 1,
     defaultSortAscending: false,
@@ -114,8 +116,7 @@ StatTablePage genusTablePage(MddStatistics stats) {
 StatTablePage imagesTablePage(MddStatistics stats) {
   return StatTablePage(
     title: 'Species with Most Images',
-    infoText:
-        'Mammal species ranked by number of documented images in the database.',
+
     exportDefaultFileName: 'species_with_most_images',
     defaultSortColumnIndex: 1,
     defaultSortAscending: false,
@@ -142,7 +143,7 @@ StatTablePage imagesTablePage(MddStatistics stats) {
 StatTablePage synonymsTablePage(MddStatistics stats) {
   return StatTablePage(
     title: 'Species with the most scientific names',
-    infoText: 'Mammal species ranked by number of recorded scientific names.',
+
     exportDefaultFileName: 'species_with_most_names',
     defaultSortColumnIndex: 1,
     defaultSortAscending: false,
@@ -185,8 +186,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _decadeTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'Species Descriptions by Decade',
-      infoText:
-          'Complete distribution of mammal species descriptions grouped by decade.',
+
       exportDefaultFileName: 'descriptions_by_decade',
       defaultSortColumnIndex: 0,
       defaultSortAscending: true,
@@ -213,8 +213,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _yearTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'Species Descriptions by Year',
-      infoText:
-          'Complete distribution of mammal species descriptions by publication year.',
+
       exportDefaultFileName: 'descriptions_by_year',
       defaultSortColumnIndex: 1,
       defaultSortAscending: false,
@@ -238,8 +237,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _typeKindTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'Proportion of Type Kind',
-      infoText:
-          'Distribution of specimen type designations across mammalian species.',
+
       exportDefaultFileName: 'type_kind_proportion',
       defaultSortColumnIndex: 1,
       defaultSortAscending: false,
@@ -262,8 +260,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _iucnTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'IUCN Red List Conservation Status',
-      infoText:
-          'Distribution of mammal species across IUCN Red List conservation categories.',
+
       exportDefaultFileName: 'iucn_conservation_status',
       defaultSortColumnIndex: 1,
       defaultSortAscending: false,
@@ -286,8 +283,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _realmTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'Distribution by Biogeographic Realm',
-      infoText:
-          'Distribution of mammal species occurrences across major biogeographic realms.',
+
       exportDefaultFileName: 'biogeographic_realm_distribution',
       defaultSortColumnIndex: 1,
       defaultSortAscending: false,
@@ -310,8 +306,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _extinctTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'Extinct vs. Extant Species',
-      infoText:
-          'Breakdown of recent extinct species compared to extant (living) mammal species.',
+
       exportDefaultFileName: 'extinct_vs_extant_species',
       defaultSortColumnIndex: 1,
       defaultSortAscending: false,
@@ -339,8 +334,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
   StatTablePage _domesticTablePage(MddStatistics stats) {
     return StatTablePage(
       title: 'Domesticated vs. Wild Species',
-      infoText:
-          'Breakdown of domesticated species compared to wild mammal species.',
+
       exportDefaultFileName: 'domesticated_vs_wild_species',
       defaultSortColumnIndex: 1,
       defaultSortAscending: false,
@@ -367,15 +361,7 @@ class _MddStatsState extends ConsumerState<MddStats> {
 
   @override
   Widget build(BuildContext context) {
-    const tabs = [
-      'Spatial',
-      'Overview',
-      'Taxonomy',
-      'Conservation',
-      'Images',
-      'Names',
-      'History',
-    ];
+    final tabs = StatsNavigation.titles;
     final version = ref.watch(mddInfoProvider).value?.version;
     return DefaultTabController(
       length: tabs.length,
@@ -383,191 +369,181 @@ class _MddStatsState extends ConsumerState<MddStats> {
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Statistics',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    if (version != null)
-                      Text(
-                        'MDD $version',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                  ],
-                ),
-              ),
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [for (final title in tabs) Tab(text: title)],
-              ),
+              StatsNavigation(version: version),
               Expanded(
                 child: TabBarView(
                   children: [
-                    const SpatialExplorer(),
-                    for (final title in tabs.skip(1))
-                      _StatsTopic(
-                        title: title,
-                        content: (stats, isWide) => [
-                          if (title == 'Overview') ...[
-                            OverviewTotals(stats),
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  _navigateTo(const CountryTablePage()),
-                              icon: const Icon(Icons.public),
-                              label: const Text('Country and territory table'),
-                            ),
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'Extinct vs. Extant Species',
-                                chart: ExtinctPieChart(stats: stats),
-                                onViewTable: stats.extinctSpecies.length >= 5
-                                    ? () =>
-                                          _navigateTo(_extinctTablePage(stats))
-                                    : null,
+                    for (final title in tabs)
+                      if (title == 'Spatial')
+                        const SpatialExplorer()
+                      else
+                        _StatsTopic(
+                          title: title,
+                          footer: title == 'Overview'
+                              ? StatsTableButton(
+                                  onPressed: () =>
+                                      _navigateTo(const CountryTablePage()),
+                                  label: 'View country and territory table',
+                                )
+                              : null,
+                          content: (stats, isWide) => [
+                            if (title == 'Overview') ...[
+                              OverviewTotals(stats),
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title: 'Extinct vs. Extant Species',
+                                  chart: ExtinctPieChart(stats: stats),
+                                  onViewTable: stats.extinctSpecies.length >= 5
+                                      ? () => _navigateTo(
+                                          _extinctTablePage(stats),
+                                        )
+                                      : null,
+                                ),
+                                chart2: ChartCard(
+                                  title: 'Domesticated vs. Wild Species',
+                                  chart: DomesticPieChart(stats: stats),
+                                  onViewTable: stats.domesticSpecies.length >= 5
+                                      ? () => _navigateTo(
+                                          _domesticTablePage(stats),
+                                        )
+                                      : null,
+                                ),
                               ),
-                              chart2: ChartCard(
-                                title: 'Domesticated vs. Wild Species',
-                                chart: DomesticPieChart(stats: stats),
-                                onViewTable: stats.domesticSpecies.length >= 5
-                                    ? () =>
-                                          _navigateTo(_domesticTablePage(stats))
-                                    : null,
+                            ],
+                            if (title == 'Taxonomy') ...[
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title: 'Species Diversity by Order',
+                                  chart: OrderBarChart(stats: stats),
+                                  onViewTable: stats.speciesPerOrder.length >= 5
+                                      ? () => _navigateTo(orderTablePage(stats))
+                                      : null,
+                                ),
+                                chart2: ChartCard(
+                                  title: 'Species Diversity by Family',
+                                  chart: FamilyBarChart(stats: stats),
+                                  onViewTable:
+                                      stats.speciesPerFamily.length >= 5
+                                      ? () =>
+                                            _navigateTo(familyTablePage(stats))
+                                      : null,
+                                ),
                               ),
-                            ),
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title: 'Species Diversity by Genus',
+                                  chart: GenusBarChart(stats: stats),
+                                  onViewTable: stats.speciesPerGenus.length >= 5
+                                      ? () => _navigateTo(genusTablePage(stats))
+                                      : null,
+                                ),
+                                chart2: const TopicSummary(Topic.single),
+                              ),
+                            ],
+                            if (title == 'Conservation') ...[
+                              const TopicSummary(Topic.assessment),
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title: 'IUCN Red List Conservation Status',
+                                  chart: IucnPieChart(stats: stats),
+                                  onViewTable: stats.iucnStatus.length >= 5
+                                      ? () => _navigateTo(_iucnTablePage(stats))
+                                      : null,
+                                ),
+                                chart2: ChartCard(
+                                  title: 'Distribution by Biogeographic Realm',
+                                  chart: RealmPieChart(stats: stats),
+                                  onViewTable:
+                                      stats.biogeographicRealm.length >= 5
+                                      ? () =>
+                                            _navigateTo(_realmTablePage(stats))
+                                      : null,
+                                ),
+                              ),
+                            ],
+                            if (title == 'Images') ...[
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: const TopicSummary(Topic.orderPhotos),
+                                chart2: const TopicSummary(Topic.familyPhotos),
+                              ),
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title: 'Species with Most Images',
+                                  chart: ImagesBarChart(stats: stats),
+                                  onViewTable:
+                                      stats.speciesWithMostImages.length >= 5
+                                      ? () =>
+                                            _navigateTo(imagesTablePage(stats))
+                                      : null,
+                                ),
+                                chart2: ChartCard(
+                                  title: 'Proportion of Species with Images',
+                                  chart: ImagesPieChart(stats: stats),
+                                  onViewTable: null,
+                                ),
+                              ),
+                            ],
+                            if (title == 'Names') ...[
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: const TopicSummary(Topic.validity),
+                                chart2: const TopicSummary(Topic.nomenclature),
+                              ),
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title:
+                                      'Species with the most scientific names',
+                                  chart: SynonymsBarChart(stats: stats),
+                                  onViewTable:
+                                      stats.speciesWithMostSynonyms.length >= 5
+                                      ? () => _navigateTo(
+                                          synonymsTablePage(stats),
+                                        )
+                                      : null,
+                                ),
+                                chart2: ChartCard(
+                                  title: 'Proportion of Type Kind',
+                                  chart: TypeKindPieChart(stats: stats),
+                                  onViewTable:
+                                      stats.typeKindProportion.length >= 5
+                                      ? () => _navigateTo(
+                                          _typeKindTablePage(stats),
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ],
+                            if (title == 'History') ...[
+                              const TaxonomyChanges(),
+                              const TopicSummary(Topic.timeline),
+                              StatsPanelRow(
+                                isWide: isWide,
+                                chart1: ChartCard(
+                                  title: 'Species Descriptions by Decade',
+                                  chart: DecadeBarChart(stats: stats),
+                                  onViewTable: stats.discoveryDecade.length >= 5
+                                      ? () =>
+                                            _navigateTo(_decadeTablePage(stats))
+                                      : null,
+                                ),
+                                chart2: ChartCard(
+                                  title: 'Species Descriptions by Year',
+                                  chart: YearBarChart(stats: stats),
+                                  onViewTable: stats.discoveryYear.length >= 5
+                                      ? () => _navigateTo(_yearTablePage(stats))
+                                      : null,
+                                ),
+                              ),
+                            ],
                           ],
-                          if (title == 'Taxonomy') ...[
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'Species Diversity by Order',
-                                chart: OrderBarChart(stats: stats),
-                                onViewTable: stats.speciesPerOrder.length >= 5
-                                    ? () => _navigateTo(orderTablePage(stats))
-                                    : null,
-                              ),
-                              chart2: ChartCard(
-                                title: 'Species Diversity by Family',
-                                chart: FamilyBarChart(stats: stats),
-                                onViewTable: stats.speciesPerFamily.length >= 5
-                                    ? () => _navigateTo(familyTablePage(stats))
-                                    : null,
-                              ),
-                            ),
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'Species Diversity by Genus',
-                                chart: GenusBarChart(stats: stats),
-                                onViewTable: stats.speciesPerGenus.length >= 5
-                                    ? () => _navigateTo(genusTablePage(stats))
-                                    : null,
-                              ),
-                              chart2: const TopicSummary(Topic.single),
-                            ),
-                          ],
-                          if (title == 'Conservation') ...[
-                            const TopicSummary(Topic.assessment),
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'IUCN Red List Conservation Status',
-                                chart: IucnPieChart(stats: stats),
-                                onViewTable: stats.iucnStatus.length >= 5
-                                    ? () => _navigateTo(_iucnTablePage(stats))
-                                    : null,
-                              ),
-                              chart2: ChartCard(
-                                title: 'Distribution by Biogeographic Realm',
-                                chart: RealmPieChart(stats: stats),
-                                onViewTable:
-                                    stats.biogeographicRealm.length >= 5
-                                    ? () => _navigateTo(_realmTablePage(stats))
-                                    : null,
-                              ),
-                            ),
-                          ],
-                          if (title == 'Images') ...[
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: const TopicSummary(Topic.orderPhotos),
-                              chart2: const TopicSummary(Topic.familyPhotos),
-                            ),
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'Species with Most Images',
-                                chart: ImagesBarChart(stats: stats),
-                                onViewTable:
-                                    stats.speciesWithMostImages.length >= 5
-                                    ? () => _navigateTo(imagesTablePage(stats))
-                                    : null,
-                              ),
-                              chart2: ChartCard(
-                                title: 'Proportion of Species with Images',
-                                chart: ImagesPieChart(stats: stats),
-                                onViewTable: null,
-                              ),
-                            ),
-                          ],
-                          if (title == 'Names') ...[
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: const TopicSummary(Topic.validity),
-                              chart2: const TopicSummary(Topic.nomenclature),
-                            ),
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'Species with the most scientific names',
-                                chart: SynonymsBarChart(stats: stats),
-                                onViewTable:
-                                    stats.speciesWithMostSynonyms.length >= 5
-                                    ? () =>
-                                          _navigateTo(synonymsTablePage(stats))
-                                    : null,
-                              ),
-                              chart2: ChartCard(
-                                title: 'Proportion of Type Kind',
-                                chart: TypeKindPieChart(stats: stats),
-                                onViewTable:
-                                    stats.typeKindProportion.length >= 5
-                                    ? () =>
-                                          _navigateTo(_typeKindTablePage(stats))
-                                    : null,
-                              ),
-                            ),
-                          ],
-                          if (title == 'History') ...[
-                            const TaxonomyChanges(),
-                            const TopicSummary(Topic.timeline),
-                            _ChartRow(
-                              isWide: isWide,
-                              chart1: ChartCard(
-                                title: 'Species Descriptions by Decade',
-                                chart: DecadeBarChart(stats: stats),
-                                onViewTable: stats.discoveryDecade.length >= 5
-                                    ? () => _navigateTo(_decadeTablePage(stats))
-                                    : null,
-                              ),
-                              chart2: ChartCard(
-                                title: 'Species Descriptions by Year',
-                                chart: YearBarChart(stats: stats),
-                                onViewTable: stats.discoveryYear.length >= 5
-                                    ? () => _navigateTo(_yearTablePage(stats))
-                                    : null,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                        ),
                   ],
                 ),
               ),
@@ -580,7 +556,8 @@ class _MddStatsState extends ConsumerState<MddStats> {
 }
 
 class _StatsTopic extends ConsumerWidget {
-  const _StatsTopic({required this.title, required this.content});
+  const _StatsTopic({required this.title, required this.content, this.footer});
+  final Widget? footer;
   final String title;
   final List<Widget> Function(MddStatistics, bool) content;
   @override
@@ -591,13 +568,16 @@ class _StatsTopic extends ConsumerWidget {
           data: (stats) => LayoutBuilder(
             builder: (_, size) {
               final children = content(stats, size.maxWidth >= 760);
-              return ListView.separated(
+              final list = ListView.separated(
                 key: PageStorageKey(title),
                 padding: const EdgeInsets.all(16),
                 itemCount: children.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 16),
                 itemBuilder: (_, i) => children[i],
               );
+              return footer == null
+                  ? list
+                  : StatsTableFooter(body: list, button: footer!);
             },
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -608,32 +588,5 @@ class _StatsTopic extends ConsumerWidget {
             ),
           ),
         );
-  }
-}
-
-class _ChartRow extends StatelessWidget {
-  const _ChartRow({
-    required this.chart1,
-    required this.chart2,
-    required this.isWide,
-  });
-
-  final Widget chart1;
-  final Widget chart2;
-  final bool isWide;
-
-  @override
-  Widget build(BuildContext context) {
-    if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: chart1),
-          const SizedBox(width: 16),
-          Expanded(child: chart2),
-        ],
-      );
-    }
-    return Column(children: [chart1, const SizedBox(height: 16), chart2]);
   }
 }
