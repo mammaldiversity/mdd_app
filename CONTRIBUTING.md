@@ -70,7 +70,7 @@ Generate them with:
 By default the scripts:
 
 1. Download the latest `MDD.zip` from [mammaldiversity.org](https://www.mammaldiversity.org/) and the latest MIL release tarball from [asm-mil](https://github.com/mammaldiversity/asm-mil/releases) into `data/` (`tools/fetch_latest_data.sh` / `.ps1`). Older MIL tarballs and stray `data/mil.json` files are removed.
-2. Build and install the `rust_lib_mdd` CLI from `rust/`.
+2. Build and install the `mdd_db_gen` CLI from `rust/`.
 3. Clear `assets/mil-images/` and regenerate the database, `mil.json`, images, and stamp.
 
 To skip the download and use data already in `data/`:

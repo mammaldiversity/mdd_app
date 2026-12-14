@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=MDD
+Name=Mammal Diversity
 GenericName=Mammal Diversity Database
 Comment=Explore the Mammal Diversity Database offline
 Exec=mammal-diversity
 Icon=${SNAP}/meta/gui/icon.png
 Terminal=false
 Categories=Education;Science;Biology;
-Keywords=mammal;taxonomy;species;biodiversity;
+Keywords=MDD;mammal;taxonomy;species;biodiversity;
 StartupWMClass=com.hhandika.mdd

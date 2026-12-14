@@ -5,8 +5,7 @@
 // Usage:
 //   dart run tools/sync_map.dart [path/to/mammaldiversity-org]
 //
-// Without a path, it reads ../../WebDevelopment/mammaldiversity-org when that
-// checkout exists, and otherwise downloads the pair from the website repository.
+// Look for either supported local checkout layout before using the website repository.
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,7 +22,15 @@ Future<void> main(List<String> args) async {
 
   final siteDir = args.isNotEmpty
       ? args.first
-      : '${appRoot.path}/../../WebDevelopment/mammaldiversity-org';
+      : ['WebDevelopment', 'websites']
+            .map(
+              (folder) => '${appRoot.path}/../../$folder/mammaldiversity-org',
+            )
+            .firstWhere(
+              (dir) => Directory('$dir/public/map').existsSync(),
+              orElse: () =>
+                  '${appRoot.path}/../../websites/mammaldiversity-org',
+            );
   final localMap = Directory('$siteDir/public/map');
 
   final String topology;
@@ -31,6 +38,7 @@ Future<void> main(List<String> args) async {
   if (args.isNotEmpty || localMap.existsSync()) {
     stdout.writeln('Reading map from ${localMap.path}');
     topology = File('${localMap.path}/$_topologyName').readAsStringSync();
+    // The website build writes the names table to src/data, not public/map.
     names = File('$siteDir/src/data/$_namesName').readAsStringSync();
   } else {
     stdout.writeln('Downloading map from $_siteUrl');
