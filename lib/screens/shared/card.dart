@@ -44,7 +44,7 @@ class CommonCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (action != null) action!,
+                ?action,
               ],
             ),
           ),

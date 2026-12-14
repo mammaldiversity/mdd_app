@@ -680,7 +680,7 @@ class _SpeciesTileImageState extends ConsumerState<SpeciesTileImage> {
           ),
         ),
       ),
-      error: (_, __) => Container(
+      error: (_, _) => Container(
         color: colorScheme.surfaceContainerHighest.withAlpha(120),
         child: Center(
           child: Icon(

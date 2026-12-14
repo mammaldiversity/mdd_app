@@ -73,7 +73,7 @@ fn main() {
         let mut extracted = false;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).expect("Failed to read zip entry");
-            let file_name = file.name().to_string();
+            let file_name = file.name().expect("Invalid ZIP entry name").into_owned();
             if file_name.contains("MDD_v")
                 && file_name.ends_with(".csv")
                 && !file_name.contains("__MACOSX")

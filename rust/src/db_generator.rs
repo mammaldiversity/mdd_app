@@ -162,51 +162,51 @@ pub fn generate_db(
     Ok(())
 }
 
-fn extract_value<'a>(val: &'a Value, col: &str) -> rusqlite::types::ToSqlOutput<'a> {
-    use rusqlite::types::{ToSqlOutput, Value as SqlValue};
+fn extract_value(val: &Value, col: &str) -> rusqlite::types::Value {
+    use rusqlite::types::Value as SqlValue;
 
     if let Some(v) = val.get(col) {
         match v {
             Value::Null => {
                 if col == "mddId" || col == "id" || col == "isUncertainIdentification" {
-                    ToSqlOutput::Owned(SqlValue::Integer(0))
+                    SqlValue::Integer(0)
                 } else if col == "milId" {
-                    ToSqlOutput::Owned(SqlValue::Text(String::new()))
+                    SqlValue::Text(String::new())
                 } else {
-                    ToSqlOutput::Owned(SqlValue::Null)
+                    SqlValue::Null
                 }
             }
-            Value::Bool(b) => ToSqlOutput::Owned(SqlValue::Integer(if *b { 1 } else { 0 })),
+            Value::Bool(b) => SqlValue::Integer(if *b { 1 } else { 0 }),
             Value::Number(n) => {
                 if let Some(i) = n.as_i64() {
-                    ToSqlOutput::Owned(SqlValue::Integer(i))
+                    SqlValue::Integer(i)
                 } else if let Some(f) = n.as_f64() {
-                    ToSqlOutput::Owned(SqlValue::Real(f))
+                    SqlValue::Real(f)
                 } else {
-                    ToSqlOutput::Owned(SqlValue::Null)
+                    SqlValue::Null
                 }
             }
             Value::String(s) => {
                 if col == "mddId" || col == "id" {
                     if let Ok(i) = s.parse::<i64>() {
-                        return ToSqlOutput::Owned(SqlValue::Integer(i));
+                        return SqlValue::Integer(i);
                     }
-                    return ToSqlOutput::Owned(SqlValue::Integer(0));
+                    return SqlValue::Integer(0);
                 }
-                ToSqlOutput::Owned(SqlValue::Text(s.clone()))
+                SqlValue::Text(s.clone())
             }
             _ => {
                 // Object or array fallback to string
-                ToSqlOutput::Owned(SqlValue::Text(v.to_string()))
+                SqlValue::Text(v.to_string())
             }
         }
     } else {
         if col == "mddId" || col == "id" || col == "isUncertainIdentification" {
-            ToSqlOutput::Owned(SqlValue::Integer(0))
+            SqlValue::Integer(0)
         } else if col == "milId" {
-            ToSqlOutput::Owned(SqlValue::Text(String::new()))
+            SqlValue::Text(String::new())
         } else {
-            ToSqlOutput::Owned(SqlValue::Null)
+            SqlValue::Null
         }
     }
 }

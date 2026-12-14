@@ -191,7 +191,7 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                if (tableButton != null) tableButton,
+                                ?tableButton,
                               ],
                             ),
                           ),

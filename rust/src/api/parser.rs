@@ -61,7 +61,7 @@ impl MddHelper {
 
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).expect("Failed to read zip entry");
-            let file_name = file.name().to_string();
+            let file_name = file.name().expect("Invalid ZIP entry name").into_owned();
 
             if file_name.ends_with("release.toml") && !file_name.contains("__MACOSX") {
                 let mut contents = String::new();
@@ -288,7 +288,7 @@ pub fn copy_mil_images(
         let mut archive = zip::ZipArchive::new(file)?;
         for i in 0..archive.len() {
             let mut entry = archive.by_index(i)?;
-            let entry_str = entry.name().to_string();
+            let entry_str = entry.name()?.into_owned();
             if entry_str.contains("images-540px-webp") {
                 let entry_path = std::path::Path::new(&entry_str);
                 if let Some(ext) = entry_path.extension() {

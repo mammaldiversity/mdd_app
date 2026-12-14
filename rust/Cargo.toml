@@ -16,19 +16,19 @@ name = "mdd_db_gen"
 path = "src/main.rs"
 
 [dependencies]
-flate2 = "1.1.9"
+flate2 = "1.1.11"
 flutter_rust_bridge = "=2.13.0"
-mdd_api = "0.11.1"
+mdd_api = "0.12.1"
 tempfile = "3.27.0"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.150", features = ["preserve_order"] }
-tar = "0.4.46"
-toml = "1.1.2"
-zip = { version = "8.6.0", features = ["deflate"] }
-rusqlite = { version = "0.32.1", features = ["bundled"] }
-regex = "1.11.0"
-clap = { version = "4.5.18", features = ["derive"] }
-rust_xlsxwriter = "0.95.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+tar = "0.4.47"
+toml = "1.2.3"
+zip = { version = "9.9.0", features = ["deflate"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+regex = "1.13.2"
+clap = { version = "4.6.10", features = ["derive"] }
+rust_xlsxwriter = "0.106.0"
 
 [dev-dependencies]
-calamine = "0.37.0"
+calamine = "0.40.0"
