@@ -91,7 +91,9 @@ class _SynonymContainerState extends State<SynonymContainer> {
                       _showAll = true;
                     });
                   },
-                  child: Text('Show all (${widget.data.length}) synonyms'),
+                  child: Text(
+                    'Show all (${widget.data.length}) scientific names',
+                  ),
                 ),
               ],
             ],
@@ -273,10 +275,13 @@ class OtherSynonymData extends StatelessWidget {
                   content: data.rootName,
                   isItalic: true,
                 ),
-                ContentText(title: "Validity status", content: data.validity),
+                ContentText(
+                  title: "Validity status",
+                  content: formatSynonymCode(data.validity),
+                ),
                 ContentText(
                   title: "Nomenclatural status",
-                  content: data.nomenclatureStatus,
+                  content: formatSynonymCode(data.nomenclatureStatus),
                 ),
                 ContentText(title: "Type", content: data.holotype),
                 ContentText(title: "Type kind", content: data.typeKind),

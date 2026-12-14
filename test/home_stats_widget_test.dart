@@ -66,7 +66,7 @@ void main() {
     expect(find.text('1,350'), findsOneWidget);
 
     // Synonyms and Images
-    expect(find.text('Synonyms'), findsOneWidget);
+    expect(find.text('Scientific names'), findsOneWidget);
     expect(find.text('54,120'), findsOneWidget);
     expect(find.text('Images'), findsOneWidget);
     expect(find.text('12,500'), findsOneWidget);
@@ -87,7 +87,7 @@ void main() {
     ('Orders', 'Species Diversity by Order', true),
     ('Families', 'Species Diversity by Family', true),
     ('Genera', 'Species Diversity by Genus', false),
-    ('Synonyms', 'Names and Synonyms', false),
+    ('Scientific names', 'Scientific names', false),
   ]) {
     testWidgets('$link opens its table', (WidgetTester tester) async {
       await tester.pumpWidget(

@@ -1,3 +1,4 @@
+import 'package:mdd/services/regions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/shared/info_card.dart';
@@ -131,12 +132,25 @@ class _CountryTablePageState extends ConsumerState<CountryTablePage> {
   ) {
     var list = countries.toList();
 
+    final byName = _searchColumn == null || _searchColumn == 0;
+    final matches = matchingRegions(_searchQuery);
+    if (byName && _searchQuery.trim().isNotEmpty) {
+      list = list
+          .where(
+            (c) => matchesRegion(
+              regionCode(c.countryName) ?? c.countryName,
+              _searchQuery,
+              matches,
+            ),
+          )
+          .toList();
+    }
     list = list
         .where(
           (c) => tableRowMatches(
             values: _filterValues(c),
             searchText: c.countryName,
-            query: _searchQuery,
+            query: byName ? '' : _searchQuery,
             searchColumn: _searchColumn,
             rules: _rules,
           ),

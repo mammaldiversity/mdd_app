@@ -1,3 +1,4 @@
+import 'package:mdd/services/regions.dart';
 import 'package:mdd/services/database/mdd_query.dart';
 
 class MddStatistics {
@@ -72,12 +73,9 @@ class StatisticsService {
     final Map<String, int> countryCounts = {};
     for (var row in countryRows) {
       if (row == null || row.isEmpty) continue;
-      final countries = row.split('|');
-      for (var c in countries) {
-        c = c.trim();
-        if (c.isNotEmpty) {
-          countryCounts[c] = (countryCounts[c] ?? 0) + 1;
-        }
+      for (final code in regionRecords(row).keys) {
+        final name = regionName(code);
+        countryCounts.update(name, (n) => n + 1, ifAbsent: () => 1);
       }
     }
 
@@ -219,15 +217,9 @@ class StatisticsService {
     for (final row in rows) {
       final countryDist = row.countryDistribution;
       if (countryDist == null || countryDist.isEmpty) continue;
-      final countries = countryDist.split(RegExp(r'[|,]'));
-      for (var c in countries) {
-        c = c.trim();
-        if (c.endsWith('?')) {
-          c = c.substring(0, c.length - 1).trim();
-        }
-        if (c.isEmpty || c == 'NA') continue;
-
-        final acc = countryMap.putIfAbsent(c, () => _CountryAccumulator(c));
+      for (final code in regionRecords(countryDist).keys) {
+        final c = regionName(code);
+        final acc = countryMap.putIfAbsent(code, () => _CountryAccumulator(c));
         if (row.taxonOrder != null && row.taxonOrder!.isNotEmpty) {
           acc.orders.add(row.taxonOrder!);
         }

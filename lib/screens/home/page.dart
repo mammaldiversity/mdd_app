@@ -66,28 +66,30 @@ class MddPagesState extends ConsumerState<MddPages> {
     void select(int index) =>
         ref.read(selectedPageProvider.notifier).select(index);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_pageTitles.elementAt(selectedPage)),
-        actions: selectedPage == 1
-            ? [
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (BuildContext context) {
-                          return SearchDatabasePage(
-                            controller: _searchController,
+      appBar: _pages[selectedPage] is MddStats
+          ? null
+          : AppBar(
+              title: Text(_pageTitles.elementAt(selectedPage)),
+              actions: selectedPage == 1
+                  ? [
+                      IconButton(
+                        icon: const Icon(Icons.search),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext context) {
+                                return SearchDatabasePage(
+                                  controller: _searchController,
+                                );
+                              },
+                            ),
                           );
+                          _focusNode.requestFocus();
                         },
                       ),
-                    );
-                    _focusNode.requestFocus();
-                  },
-                ),
-              ]
-            : [],
-      ),
+                    ]
+                  : [],
+            ),
       body: SafeArea(
         child: Row(
           children: [

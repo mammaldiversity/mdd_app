@@ -109,7 +109,7 @@ void main() {
   testWidgets('lists every synonym with readable labels', (tester) async {
     await pumpPage(tester);
 
-    expect(find.text('Names and Synonyms'), findsOneWidget);
+    expect(find.text('Scientific names'), findsOneWidget);
     expect(find.text('Records (2)'), findsOneWidget);
     expect(find.text('Mus domesticus'), findsOneWidget);
     expect(find.text('Rattus norvegicus'), findsNWidgets(2));

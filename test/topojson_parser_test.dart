@@ -17,7 +17,7 @@ void main() {
       expect(TopoJsonParser.mddCode('Unknown Country'), isNull);
     });
 
-    test('skips point markers and lists every region', () {
+    test('separates point markers from polygon basemap features', () {
       final topology = _topology();
       ((topology['objects'] as Map)['regions'] as Map)['geometries'].add({
         'type': 'Point',
@@ -26,6 +26,10 @@ void main() {
       });
       expect(
         TopoJsonParser.parseDistribution(topology, 'United States').polygons,
+        hasLength(1),
+      );
+      expect(
+        TopoJsonParser.parseDistribution(topology, 'United States').markers,
         hasLength(1),
       );
       final collection = TopoJsonParser.regionsFeatureCollection(topology);

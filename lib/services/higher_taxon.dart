@@ -1,3 +1,4 @@
+import 'package:mdd/services/regions.dart';
 import 'dart:math' as math;
 
 import 'package:mdd/services/database/database.dart';
@@ -180,9 +181,7 @@ class HigherTaxonStats {
       )) {
         realms[realm] = (realms[realm] ?? 0) + 1;
       }
-      countries.addAll(
-        StatisticsService.splitDelimitedValues(row.countryDistribution),
-      );
+      countries.addAll(regionRecords(row.countryDistribution).keys);
       final year = row.authoritySpeciesYear;
       if (year != null && year > 0) {
         first = first == null || year < first ? year : first;
@@ -245,31 +244,12 @@ class CountrySpeciesCounts {
     int predictedRecords = 0;
     for (final row in rows) {
       if (row.extinct == 1) continue;
-      final knownNames = <String>{};
-      final predictedNames = <String>{};
-      for (final value in (row.countryDistribution ?? '').split('|')) {
-        final String name = value.trim();
-        if (name.isEmpty || name == 'NA') continue;
-        if (name.endsWith('?')) {
-          predictedNames.add(name.substring(0, name.length - 1).trim());
-        } else {
-          knownNames.add(name);
-        }
-      }
-      predictedNames.removeAll(knownNames);
-      for (final name in knownNames) {
-        known[name] = (known[name] ?? 0) + 1;
-      }
-      for (final name in predictedNames) {
-        predicted[name] = (predicted[name] ?? 0) + 1;
-      }
-      predictedRecords += predictedNames.length;
-      // A species counts once in a region known by several MDD names.
-      final regionCodes = {
-        for (final name in {...knownNames, ...predictedNames})
-          ?TopoJsonParser.mddCode(name),
-      };
-      for (final code in regionCodes) {
+      for (final entry in regionRecords(row.countryDistribution).entries) {
+        final code = entry.key;
+        final name = regionName(code);
+        final counts = entry.value ? predicted : known;
+        if (entry.value) predictedRecords++;
+        counts[name] = (counts[name] ?? 0) + 1;
         byRegion[code] = (byRegion[code] ?? 0) + 1;
       }
     }

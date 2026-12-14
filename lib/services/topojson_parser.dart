@@ -1,3 +1,4 @@
+import 'package:mdd/services/regions.dart';
 import 'package:mdd/services/mdd_region_codes.g.dart';
 
 enum DistributionStatus { known, predicted }
@@ -26,6 +27,12 @@ class DistributionPolygon {
   final int? level;
 }
 
+typedef DistributionPoint = ({
+  MapCoordinate location,
+  DistributionStatus status,
+  int? level,
+});
+
 class DistributionBounds {
   const DistributionBounds({
     required this.west,
@@ -41,14 +48,31 @@ class DistributionBounds {
 }
 
 class DistributionMapData {
-  const DistributionMapData({required this.polygons, required this.bounds});
+  const DistributionMapData({
+    required this.polygons,
+    required this.bounds,
+    this.markers = const [],
+  });
 
   final List<DistributionPolygon> polygons;
   final DistributionBounds? bounds;
+  final List<DistributionPoint> markers;
 
   Map<String, dynamic> get featureCollection => {
     'type': 'FeatureCollection',
     'features': [
+      for (final marker in markers)
+        {
+          'type': 'Feature',
+          'properties': {
+            'distributionStatus': marker.status.name,
+            'level': ?marker.level,
+          },
+          'geometry': {
+            'type': 'Point',
+            'coordinates': marker.location.toGeoJson(),
+          },
+        },
       for (var index = 0; index < polygons.length; index++)
         {
           'type': 'Feature',
@@ -86,24 +110,9 @@ class TopoJsonParser {
     Map<String, dynamic> json,
     String countryDistribution,
   ) {
-    final knownCountries = <String>{};
-    final predictedCountries = <String>{};
-    for (final value in countryDistribution.split(RegExp(r'[|,]'))) {
-      final country = value.trim();
-      if (country.isEmpty) continue;
-      final isPredicted = country.endsWith('?');
-      final rawName = isPredicted
-          ? country.substring(0, country.length - 1).trim()
-          : country;
-      final code = mddCode(rawName);
-      if (code == null) continue;
-      if (isPredicted) {
-        predictedCountries.add(code);
-      } else {
-        knownCountries.add(code);
-      }
-    }
-    predictedCountries.removeAll(knownCountries);
+    final records = regionRecords(countryDistribution);
+    final knownCountries = records.keys.where((c) => !records[c]!).toSet();
+    final predictedCountries = records.keys.where((c) => records[c]!).toSet();
 
     final loadedPolygons = <DistributionPolygon>[
       for (final MapEntry(key: code, value: shapes) in parseCountryShapes(
@@ -118,9 +127,46 @@ class TopoJsonParser {
                 : DistributionStatus.predicted,
           ),
     ];
+    return _assemble(json, loadedPolygons, records, const {});
+  }
+
+  static DistributionMapData _assemble(
+    Map<String, dynamic> json,
+    List<DistributionPolygon> polygons,
+    Map<String, bool> records,
+    Map<String, int> levels,
+  ) {
+    final markers = <DistributionPoint>[];
+    final objects = json['objects'];
+    final regions = objects is Map ? objects[regionsObject] : null;
+    final features = regions is Map ? regions['geometries'] : null;
+    if (features is List) {
+      for (final feature in features) {
+        if (feature is! Map || feature['type'] != 'Point') continue;
+        final props = feature['properties'];
+        final code = props is Map ? props['mdd_code'] : null;
+        final xy = feature['coordinates'];
+        if (!records.containsKey(code) && !levels.containsKey(code)) continue;
+        if (xy is! List || xy.length < 2 || xy[0] is! num || xy[1] is! num) {
+          continue;
+        }
+        markers.add((
+          location: _applyTransform(
+            (xy[0] as num).toDouble(),
+            (xy[1] as num).toDouble(),
+            json['transform'] as Map<String, dynamic>?,
+          ),
+          status: records[code] == true
+              ? DistributionStatus.predicted
+              : DistributionStatus.known,
+          level: levels[code],
+        ));
+      }
+    }
     return DistributionMapData(
-      polygons: loadedPolygons,
-      bounds: _boundsFor(loadedPolygons),
+      polygons: polygons,
+      markers: markers,
+      bounds: _boundsFor(polygons, markers),
     );
   }
 
@@ -141,10 +187,7 @@ class TopoJsonParser {
             level: levels[code],
           ),
     ];
-    return DistributionMapData(
-      polygons: loadedPolygons,
-      bounds: _boundsFor(loadedPolygons),
-    );
+    return _assemble(json, loadedPolygons, const {}, levels);
   }
 
   /// Every region polygon as a GeoJSON FeatureCollection, for drawing the
@@ -300,8 +343,13 @@ class TopoJsonParser {
   static bool _samePoint(MapCoordinate first, MapCoordinate second) =>
       first.longitude == second.longitude && first.latitude == second.latitude;
 
-  static DistributionBounds? _boundsFor(List<DistributionPolygon> polygons) {
-    final points = polygons.expand((polygon) => polygon.rings.expand((e) => e));
+  static DistributionBounds? _boundsFor(
+    List<DistributionPolygon> polygons,
+    List<DistributionPoint> markers,
+  ) {
+    final points = polygons
+        .expand((polygon) => polygon.rings.expand((e) => e))
+        .followedBy(markers.map((m) => m.location));
     final iterator = points.iterator;
     if (!iterator.moveNext()) return null;
     var west = iterator.current.longitude;
@@ -314,6 +362,14 @@ class TopoJsonParser {
       if (point.longitude > east) east = point.longitude;
       if (point.latitude < south) south = point.latitude;
       if (point.latitude > north) north = point.latitude;
+    }
+    if (west == east) {
+      west -= 0.5;
+      east += 0.5;
+    }
+    if (north == south) {
+      north += 0.5;
+      south -= 0.5;
     }
     return DistributionBounds(
       west: west,

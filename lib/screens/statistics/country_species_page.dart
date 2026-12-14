@@ -23,11 +23,10 @@ class CountrySpeciesPage extends ConsumerWidget {
         ? ' and ${countryData.totalExtinctSpecies} extinct'
         : '';
     final String descriptionText =
-        'The mammalian diversity of ${countryData.countryName} consists of '
+        'Selected records for ${countryData.countryName} include '
         '${countryData.totalLivingSpecies} living$extinctText species in '
         '${countryData.totalOrders} orders, ${countryData.totalFamilies} families, '
-        'and ${countryData.totalGenera} genera. '
-        'Excludes widespread and domesticated species.';
+        'and ${countryData.totalGenera} genera.';
 
     return Scaffold(
       appBar: AppBar(

@@ -22,6 +22,15 @@ void main() {
         (geometry['properties'] as Map)['mdd_code'] as String,
   };
 
+  test('all point territories are rendered on heatmaps', () {
+    final pointOnly = markers.difference(shapes.keys.toSet());
+    expect(pointOnly, hasLength(13));
+    final map = TopoJsonParser.parseLevels(topology, {
+      for (final code in pointOnly) code: 1,
+    });
+    expect(map.markers, hasLength(pointOnly.length));
+  });
+
   const dbPath = 'assets/data/mdd.db';
   test('every country distribution name in the database is drawable', () {
     final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
@@ -54,14 +63,24 @@ void main() {
   });
 
   test('territories and disputed areas follow MDD, not sovereignty', () {
-    for (final code in ['GF', 'AZO', 'MAD', 'CNY', 'EC-GAL', 'IN-ANI', 'TW']) {
+    for (final code in [
+      'GF',
+      'AZO',
+      'MAD',
+      'CNY',
+      'EC-GAL',
+      'IN-ANI',
+      'TW',
+      'EH',
+      'MF',
+    ]) {
       expect(shapes.containsKey(code), isTrue, reason: code);
     }
     final france = TopoJsonParser.parseDistribution(topology, 'France');
     expect(france.bounds!.west, greaterThan(-10)); // no French Guiana
     final ukraine = TopoJsonParser.parseDistribution(topology, 'Ukraine');
     expect(ukraine.bounds!.south, lessThan(45)); // includes Crimea
-    for (final code in ['CN-TW', '-99', 'EH']) {
+    for (final code in ['CN-TW', '-99']) {
       expect(shapes.containsKey(code), isFalse, reason: code);
     }
   });

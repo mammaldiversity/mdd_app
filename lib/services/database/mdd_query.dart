@@ -1,3 +1,4 @@
+import 'package:mdd/services/regions.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mdd/services/database/database.dart';
@@ -836,9 +837,18 @@ class MDDSearch extends DatabaseAccessor<AppDatabase> with _$MddQueryMixin {
   }
 
   Future<List<TaxonomyData>> _searchByCountry(String rawQuery) async {
-    return (select(
+    final matches = matchingRegions(rawQuery);
+    final rows = await (selectOnly(
       taxonomy,
-    )..where((tbl) => tbl.countryDistribution.like('%$rawQuery%'))).get();
+    )..addColumns([taxonomy.id, taxonomy.countryDistribution])).get();
+    final ids = [
+      for (final row in rows)
+        if (regionRecords(
+          row.read(taxonomy.countryDistribution),
+        ).keys.any((code) => matchesRegion(code, rawQuery, matches)))
+          row.read(taxonomy.id)!,
+    ];
+    return (select(taxonomy)..where((tbl) => tbl.id.isIn(ids))).get();
   }
 }
 

@@ -9,7 +9,7 @@ import 'package:mdd/services/providers/statistics.dart';
 import 'package:mdd/services/synonyms.dart';
 import 'package:mdd/screens/shared/home_button.dart';
 
-const _title = 'Names and Synonyms';
+const _title = 'Scientific names';
 
 const _columns = [
   StatTableColumn(title: 'Name', isItalic: true),
@@ -51,7 +51,7 @@ class SynonymTablePage extends ConsumerWidget {
                 'All names and synonyms recorded in the MDD, with the valid '
                 'species each one belongs to. Tap a name to see its type '
                 'locality, citation, and other details.',
-            exportDefaultFileName: 'mdd_synonyms',
+            exportDefaultFileName: 'mdd_scientific_names',
             defaultSortColumnIndex: 3,
             // The query already orders by valid species, then year.
             rowsInDefaultOrder: true,

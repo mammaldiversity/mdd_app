@@ -467,7 +467,10 @@ class _SpeciesHeatmapCard extends ConsumerWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text('Species per country', style: muted),
+        Text(
+          'Species per country or territory • Markers identify territories, not observation sites.',
+          style: muted,
+        ),
         for (int level = 0; level < scale.levels; level++)
           Row(
             mainAxisSize: MainAxisSize.min,

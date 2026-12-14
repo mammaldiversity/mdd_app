@@ -1,16 +1,19 @@
-import 'dart:io';
 import 'dart:convert';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as path;
-import 'package:file_selector/file_selector.dart';
+import 'dart:io';
 
+import 'package:drift/drift.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:mdd/services/database/database.dart';
 import 'package:mdd/services/database/model.dart';
-import 'package:mdd/src/rust/api/parser.dart';
-import 'package:drift/drift.dart';
+import 'package:mdd/services/database/release_import.dart';
 import 'package:mdd/services/providers/database.dart';
+import 'package:mdd/services/providers/species.dart' hide SynonymData;
+import 'package:mdd/services/providers/statistics.dart';
+import 'package:mdd/src/rust/api/parser.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
 
 enum UpdateState { idle, downloading, extracting, updating, success, error }
 
@@ -160,29 +163,21 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
           .toList();
       allSynonyms.addAll(extraSynonyms);
 
-      await db.transaction(() async {
-        await db.delete(db.mddInfo).go();
-
-        await db.batch((batch) {
-          batch.insertAll(
-            db.taxonomy,
-            allTaxonomy,
-            mode: InsertMode.insertOrReplace,
-          );
-          batch.insertAll(
-            db.synonym,
-            allSynonyms,
-            mode: InsertMode.insertOrReplace,
-          );
-        });
-
-        final MddInfoCompanion infoData = MddInfoCompanion(
-          version: Value(mddData.version),
-          releaseDate: Value(mddData.releaseDate),
-        );
-        await db.into(db.mddInfo).insert(infoData);
-      });
-
+      await replaceTaxonomyRelease(
+        db,
+        species: allTaxonomy,
+        names: allSynonyms,
+        version: mddData.version,
+        releaseDate: mddData.releaseDate,
+      );
+      ref.invalidate(statisticsServiceProvider);
+      ref.invalidate(synonymTableProvider);
+      ref.invalidate(orderSequenceProvider);
+      ref.invalidate(higherTaxonProvider);
+      ref.invalidate(treeSpeciesDataProvider);
+      ref.invalidate(speciesListProvider);
+      ref.invalidate(totalRecordsProvider);
+      ref.invalidate(mddInfoProvider);
       state = UpdateStatus(
         state: UpdateState.success,
         message: 'Successfully updated to MDD ${mddData.version}',
@@ -245,7 +240,10 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
         await response.stream.pipe(sink);
 
         if (_isCancelled) return;
-        await _processMilFile(file.path);
+        await _processMilFile(
+          file.path,
+          version: jsonResponse["tag_name"] as String?,
+        );
       } else {
         throw Exception(
           'Failed to download MIL.tar.gz (HTTP ${response.statusCode})',
@@ -283,7 +281,7 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
     }
   }
 
-  Future<void> _processMilFile(String filePath) async {
+  Future<void> _processMilFile(String filePath, {String? version}) async {
     state = UpdateStatus(
       state: UpdateState.extracting,
       message: 'Parsing MIL data...',
@@ -337,22 +335,16 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
               ),
       ];
 
-      await db.transaction(() async {
-        await db.batch((batch) {
-          batch.insertAll(
-            db.milData,
-            allMilData,
-            mode: InsertMode.insertOrReplace,
-          );
-          batch.deleteAll(db.milHybridParent);
-          batch.insertAll(
-            db.milHybridParent,
-            hybridParents,
-            mode: InsertMode.insertOrIgnore,
-          );
-        });
-      });
-
+      await replaceImageRelease(
+        db,
+        images: allMilData,
+        parents: hybridParents,
+        version: version ?? milDataObj.milVersion,
+      );
+      ref.invalidate(statisticsServiceProvider);
+      ref.invalidate(milDataFamilyProvider);
+      ref.invalidate(higherTaxonImagesProvider);
+      ref.invalidate(mddInfoProvider);
       state = UpdateStatus(
         state: UpdateState.success,
         message: 'Successfully updated MIL data',
@@ -390,9 +382,6 @@ class DataUpdateNotifier extends Notifier<UpdateStatus> {
 
       // 3. Update the state of databaseProvider
       ref.read(databaseProvider.notifier).setDatabase(AppDatabase());
-
-      // 4. Invalidate dependent providers
-      ref.invalidate(mddInfoProvider);
 
       state = UpdateStatus(
         state: UpdateState.success,

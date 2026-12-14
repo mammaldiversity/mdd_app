@@ -1,3 +1,4 @@
+import 'package:mdd/services/regions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/shared/info_card.dart';
@@ -50,6 +51,7 @@ class StatTablePage extends ConsumerStatefulWidget {
     this.defaultSortColumnIndex = 0,
     this.defaultSortAscending = true,
     this.rowsInDefaultOrder = false,
+    this.regionSearch = false,
     this.appBarActions = const [],
   });
 
@@ -63,6 +65,7 @@ class StatTablePage extends ConsumerStatefulWidget {
 
   /// Whether [rows] already come sorted by the default sort, so the table
   /// can skip sorting them until another sort is picked.
+  final bool regionSearch;
   final bool rowsInDefaultOrder;
 
   /// Extra buttons in the app bar, e.g. a link to the taxonomy tree.
@@ -137,7 +140,14 @@ class _StatTablePageState extends ConsumerState<StatTablePage> {
     // A search across all columns compares against the lowercase text made
     // once, instead of lowercasing every row on each search.
     final query = _searchQuery.toLowerCase();
-    final lowerText = query.isNotEmpty && _searchColumn == null
+    final regions =
+        widget.regionSearch &&
+            query.trim().isNotEmpty &&
+            (_searchColumn == null || _searchColumn == 0)
+        ? matchingRegions(query)
+        : null;
+    final lowerText =
+        regions == null && query.isNotEmpty && _searchColumn == null
         ? _lowerSearchTextFor(items)
         : null;
 
@@ -145,11 +155,17 @@ class _StatTablePageState extends ConsumerState<StatTablePage> {
     // e.g. synonyms of one species by year.
     final list = [
       for (final (index, row) in items.indexed)
-        if ((lowerText == null || lowerText[index].contains(query)) &&
+        if ((regions == null ||
+                matchesRegion(
+                  regionCode(row.searchText) ?? row.searchText,
+                  query,
+                  regions,
+                )) &&
+            (lowerText == null || lowerText[index].contains(query)) &&
             tableRowMatches(
               values: row.values,
               searchText: row.searchText,
-              query: lowerText == null ? _searchQuery : '',
+              query: regions == null && lowerText == null ? _searchQuery : '',
               searchColumn: _searchColumn,
               rules: _rules,
             ))

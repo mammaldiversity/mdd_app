@@ -385,15 +385,21 @@ void main() {
 
       // Only 10 should be visible initially
       expect(find.byType(SynonymCard), findsNWidgets(10));
-      expect(find.textContaining('Show all (15) synonyms'), findsOneWidget);
+      expect(
+        find.textContaining('Show all (15) scientific names'),
+        findsOneWidget,
+      );
 
       // Tap the show all button
-      await tester.tap(find.textContaining('Show all (15) synonyms'));
+      await tester.tap(find.textContaining('Show all (15) scientific names'));
       await tester.pumpAndSettle();
 
       // Now all 15 should be visible
       expect(find.byType(SynonymCard), findsNWidgets(15));
-      expect(find.textContaining('Show all (15) synonyms'), findsNothing);
+      expect(
+        find.textContaining('Show all (15) scientific names'),
+        findsNothing,
+      );
     });
   });
 }

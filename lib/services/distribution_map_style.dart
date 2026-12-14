@@ -141,15 +141,40 @@ class DistributionMapStyleService {
     final layers = _layers(style);
     if (levelColors != null) {
       layers.addAll(_levelLayers(levelColors));
-      style['layers'] = layers;
-      return;
+    } else {
+      layers.addAll([
+        _fillLayer(DistributionStatus.known, knownColor),
+        _lineLayer(DistributionStatus.known, knownColor),
+        _fillLayer(DistributionStatus.predicted, predictedColor),
+        _lineLayer(DistributionStatus.predicted, predictedOutlineColor),
+      ]);
     }
-    layers.addAll([
-      _fillLayer(DistributionStatus.known, knownColor),
-      _lineLayer(DistributionStatus.known, knownColor),
-      _fillLayer(DistributionStatus.predicted, predictedColor),
-      _lineLayer(DistributionStatus.predicted, predictedOutlineColor),
-    ]);
+    if (data.markers.isNotEmpty) {
+      layers.add({
+        'id': 'mdd-territory-markers',
+        'type': 'circle',
+        'source': sourceId,
+        'paint': {
+          'circle-radius': levelColors == null ? 5 : 3,
+          'circle-stroke-width': 1,
+          'circle-stroke-color': '#ffffff',
+          'circle-color': levelColors == null
+              ? [
+                  'match',
+                  ['get', 'distributionStatus'],
+                  'predicted',
+                  _hex(predictedColor),
+                  _hex(knownColor),
+                ]
+              : [
+                  'match',
+                  ['get', 'level'],
+                  for (final (i, c) in levelColors.indexed) ...[i, _hex(c)],
+                  _hex(levelColors.first),
+                ],
+        },
+      });
+    }
     style['layers'] = layers;
   }
 

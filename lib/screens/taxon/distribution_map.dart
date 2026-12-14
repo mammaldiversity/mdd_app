@@ -69,8 +69,7 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
     return CommonCard(
       title: 'Distribution Map',
       description:
-          'The map below provides a general overview. '
-          'Some species inhabit only specific regions within countries.',
+          'Shading and markers identify countries and territories. They do not show exact ranges or observation sites.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -228,7 +227,7 @@ class _MapLibreViewportState extends State<_MapLibreViewport> {
     initStyle: widget.style.json,
     initCenter: const Geographic(lon: 0, lat: 18),
     initZoom: 1,
-    minZoom: 1,
+    minZoom: 0,
     maxZoom: 16,
     maxPitch: 0,
     gestures: const MapGestures(
@@ -394,7 +393,7 @@ class _FlutterMapDistributionMapState
               // The default is a light grey, which shows as the sea on the
               // dark offline map.
               backgroundColor: colorScheme.surface,
-              minZoom: 1,
+              minZoom: 0,
               maxZoom: 16,
               interactionOptions: const flutter_map.InteractionOptions(
                 flags:
@@ -450,6 +449,24 @@ class _FlutterMapDistributionMapState
                     ),
                 ],
               ),
+              if (widget.data.markers.isNotEmpty)
+                flutter_map.CircleLayer(
+                  circles: [
+                    for (final marker in widget.data.markers)
+                      flutter_map.CircleMarker(
+                        point: latlong.LatLng(
+                          marker.location.latitude,
+                          marker.location.longitude,
+                        ),
+                        radius: widget.levelColors == null ? 5 : 3,
+                        borderColor: Colors.white,
+                        borderStrokeWidth: 1,
+                        color:
+                            widget.levelColors?[marker.level ?? 0] ??
+                            _statusOutlineColor(marker.status),
+                      ),
+                  ],
+                ),
             ],
           ),
           Positioned(

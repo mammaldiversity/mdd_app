@@ -11,6 +11,24 @@ import 'package:mdd/services/natural_earth.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('offline territory points render above the heatmap', () async {
+    final data = TopoJsonParser.parseLevels(await loadMddRegionTopology(), {
+      'UM-79': 2,
+      'MF': 1,
+    });
+    final style = await DistributionMapStyleService.build(
+      isDark: false,
+      colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+      data: data,
+      levelColors: DistributionMapStyleService.heatColors(isDark: false),
+      client: MockClient((_) async => http.Response('Offline', 503)),
+    );
+    final layers = jsonDecode(style.json)['layers'] as List;
+    expect(layers.last['type'], 'circle');
+    expect(layers.last['source'], DistributionMapStyleService.sourceId);
+    expect(layers.last['paint']['circle-color'][1], ['get', 'level']);
+  });
+
   test('uses Liberty in light mode and Dark in dark mode', () {
     expect(
       DistributionMapStyleService.styleUrl(isDark: false),

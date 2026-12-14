@@ -72,7 +72,7 @@ class MddStatistics extends ConsumerWidget {
                 onTap: () => _open(context, genusTablePage(stats)),
               ),
               _DashboardTile(
-                title: 'Synonyms',
+                title: 'Scientific names',
                 value: StatCard.formatCount(stats.totalSynonymsCount),
                 onTap: () => _open(context, const SynonymTablePage()),
               ),

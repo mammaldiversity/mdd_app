@@ -124,7 +124,7 @@ class _SynonymsBarChartState extends State<SynonymsBarChart> {
                                 ),
                                 children: [
                                   TextSpan(
-                                    text: '${rod.toY.toInt()} synonyms',
+                                    text: '${rod.toY.toInt()} scientific names',
                                     style: TextStyle(
                                       color: colorScheme.onInverseSurface,
                                       fontSize: 14,
