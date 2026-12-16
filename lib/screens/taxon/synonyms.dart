@@ -8,7 +8,7 @@ import 'package:mdd/services/synonyms.dart';
 import 'package:mdd/services/system.dart';
 
 const String synonymDescription =
-    'Present and past (if available) associated names to the species.';
+    'Current and historical scientific names associated with this species.';
 
 class SynonymList extends ConsumerWidget {
   const SynonymList({super.key});
@@ -22,7 +22,7 @@ class SynonymList extends ConsumerWidget {
             return synonymData.isNotEmpty
                 ? SynonymContainer(data: synonymData)
                 : const Center(
-                    child: Text('No associated names and synonyms found.'),
+                    child: Text('No scientific names found for this species.'),
                   );
           },
           loading: () => const SizedBox.shrink(),
@@ -56,7 +56,7 @@ class _SynonymContainerState extends State<SynonymContainer> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: CommonCard(
-        title: 'Names and synonyms',
+        title: 'Scientific names',
         description: synonymDescription,
         child: Container(
           width: double.infinity,

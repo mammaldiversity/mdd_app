@@ -31,7 +31,7 @@ class SearchDatabasePageState extends ConsumerState<SearchDatabasePage> {
       RuleField(
         key: field,
         label: switch (field.group) {
-          FilterGroup.synonym => 'Synonym ${field.displayName}',
+          FilterGroup.synonym => 'Scientific name · ${field.displayName}',
           FilterGroup.milData => 'Image ${field.displayName}',
           _ => field.displayName,
         },

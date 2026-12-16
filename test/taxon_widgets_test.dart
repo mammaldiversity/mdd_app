@@ -159,7 +159,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ExportDialog), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Muridae'), findsOneWidget);
-      await tester.tap(find.text('Include synonyms'));
+      await tester.tap(find.text('Include scientific names'));
       await tester.pump();
       expect(find.text('Saved as Muridae_synonyms.csv'), findsOneWidget);
     });
@@ -355,6 +355,7 @@ void main() {
         ),
       );
 
+      expect(find.text('Scientific names'), findsOneWidget);
       // "Show all" should not be visible
       expect(find.textContaining('Show all'), findsNothing);
       expect(find.byType(SynonymCard), findsNWidgets(5));
