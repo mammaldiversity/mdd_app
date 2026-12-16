@@ -1035,7 +1035,7 @@ class _ExportDatasetButton extends StatelessWidget {
         label: 'Export dataset',
         tooltip:
             'Export ${StatCard.formatCount(data.rows.length)} species, '
-            'with their synonyms if you choose',
+            'optionally including associated scientific names',
         fileName: taxon.name,
       ),
     );

@@ -119,7 +119,7 @@ class SearchFilterOptions extends StatelessWidget {
               ),
               const Divider(),
               FilterGroupWidget(
-                title: 'Synonyms',
+                title: 'Scientific names',
                 group: FilterGroup.synonym,
                 selectedOption: selectedOption,
                 onSelected: onSelected,
@@ -517,10 +517,10 @@ class _ExportDialogState extends State<ExportDialog> {
             value: _includeSynonyms,
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Include synonyms'),
+            title: const Text('Include scientific names'),
             subtitle: Text(
               _format == ExportFormat.xlsx
-                  ? 'Added as a Synonyms sheet'
+                  ? 'Saved in the Synonyms sheet'
                   : 'Saved as ${synonymFileName(_filenameController.text.trim(), _format)}',
             ),
             onChanged: (value) =>
