@@ -24,7 +24,8 @@ void main() {
 
   test('all point territories are rendered on heatmaps', () {
     final pointOnly = markers.difference(shapes.keys.toSet());
-    expect(pointOnly, hasLength(13));
+    expect(pointOnly, containsAll(['GI', 'SBA']));
+    expect(pointOnly, hasLength(15));
     final map = TopoJsonParser.parseLevels(topology, {
       for (final code in pointOnly) code: 1,
     });
@@ -64,6 +65,13 @@ void main() {
 
   test('territories and disputed areas follow MDD, not sovereignty', () {
     for (final code in [
+      'AD',
+      'GG',
+      'IM',
+      'JE',
+      'MC',
+      'SM',
+      'VA',
       'GF',
       'AZO',
       'MAD',
