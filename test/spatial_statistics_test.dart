@@ -139,10 +139,6 @@ void main() {
       [3],
     );
     expect(filter(metric: SpatialMetric.taxa).value(region), 1);
-    expect(
-      filter(metric: SpatialMetric.records).value(region),
-      closeTo(33.33, 0.01),
-    );
     final threat = filter(metric: SpatialMetric.threat);
     expect(threat.value(region), 50);
     expect(

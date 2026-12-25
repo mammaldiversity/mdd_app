@@ -15,8 +15,7 @@ enum Occurrence {
 enum SpatialMetric {
   species('Species richness'),
   taxa('Taxonomic richness'),
-  threat('Threatened species'),
-  records('Known and predicted');
+  threat('Threatened species');
 
   const SpatialMetric(this.label);
   final String label;
@@ -113,10 +112,6 @@ extension SpatialValues on SpatialFilter {
     switch (metric) {
       case SpatialMetric.species:
         return row.total.toDouble();
-      case SpatialMetric.records:
-        return occurrence == Occurrence.both
-            ? 100 * row.predicted / row.total
-            : row.total.toDouble();
       case SpatialMetric.taxa:
         return switch (rank) {
           RankCount.orders => row.orders,
@@ -129,13 +124,9 @@ extension SpatialValues on SpatialFilter {
     }
   }
 
-  bool get percent =>
-      metric == SpatialMetric.threat ||
-      (metric == SpatialMetric.records && occurrence == Occurrence.both);
+  bool get percent => metric == SpatialMetric.threat;
   String get unit => switch (metric) {
     SpatialMetric.species => 'Species',
-    SpatialMetric.records =>
-      occurrence == Occurrence.both ? 'Predicted %' : occurrence.label,
     SpatialMetric.taxa => rank.name,
     SpatialMetric.threat =>
       allLiving ? 'Threatened % of living' : 'Threatened % of LC–CR',

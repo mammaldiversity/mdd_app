@@ -107,12 +107,6 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
           const Text(
             'Globally threatened living species (VU, EN, CR). Each row shows the share among LC, NT, VU, EN and CR, then among all living species.',
           ),
-        if (metric == SpatialMetric.records)
-          Text(
-            occurrence == Occurrence.both
-                ? 'Ranked by predicted share. Known records take priority.'
-                : 'Showing counts for the selected status.',
-          ),
         result.when(
           loading: () => const LinearProgressIndicator(),
           error: (e, _) => TextButton(
@@ -236,8 +230,6 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
           if (f.rank == RankCount.families) 'Families': (r) => r.families,
           if (f.rank == RankCount.genera) 'Genera': (r) => r.genera,
         },
-        if (f.metric == SpatialMetric.records && combined)
-          'Predicted %': (r) => _value(f, r),
         'Species': (r) => r.total,
         if (combined) ...{
           'Known': (r) => r.known,
