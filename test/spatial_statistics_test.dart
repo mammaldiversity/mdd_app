@@ -135,7 +135,7 @@ void main() {
     expect(
       filter(
         occurrence: Occurrence.predicted,
-      ).summarize(index).single.details.speciesIds,
+      ).summarize(index).single.rows.map((r) => r.id),
       [3],
     );
     expect(filter(metric: SpatialMetric.taxa).value(region), 1);

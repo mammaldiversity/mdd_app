@@ -70,6 +70,50 @@ void main() {
       expect(((features.first as Map)['properties'] as Map)['level'], 3);
     });
 
+    test('finds the region at a point', () {
+      List<MapCoordinate> square(double from, double to) => [
+        MapCoordinate(from, from),
+        MapCoordinate(to, from),
+        MapCoordinate(to, to),
+        MapCoordinate(from, to),
+        MapCoordinate(from, from),
+      ];
+      final data = DistributionMapData(
+        bounds: null,
+        polygons: [
+          DistributionPolygon(
+            code: 'ZA',
+            status: DistributionStatus.known,
+            rings: [square(0, 10), square(4, 6)],
+          ),
+        ],
+        markers: const [
+          (
+            location: MapCoordinate(179.5, 0),
+            status: DistributionStatus.known,
+            level: null,
+            code: 'FJ',
+          ),
+          (
+            location: MapCoordinate(9, 9),
+            status: DistributionStatus.known,
+            level: null,
+            code: 'SZ',
+          ),
+        ],
+      );
+      expect(data.regionAt(2, 2), 'ZA');
+      // A repeated world, one turn east.
+      expect(data.regionAt(362, 2), 'ZA');
+      expect(data.regionAt(5, 5), isNull, reason: 'in the hole');
+      expect(data.regionAt(30, 2), isNull, reason: 'open sea');
+      expect(data.regionAt(9.2, 9, tolerance: 0.5), 'SZ');
+      expect(data.regionAt(8, 8, tolerance: 0.5), 'ZA');
+      // Across the 180° meridian.
+      expect(data.regionAt(-179.8, 0, tolerance: 1), 'FJ');
+      expect(data.regionAt(-179.8, 0), isNull);
+    });
+
     test('preserves holes and closes rings', () {
       final topology = _topology(
         geometries: [

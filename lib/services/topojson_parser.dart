@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:mdd/services/regions.dart';
 import 'package:mdd/services/mdd_region_codes.g.dart';
 
@@ -17,7 +19,11 @@ class DistributionPolygon {
     required this.rings,
     required this.status,
     this.level,
+    this.code,
   });
+
+  /// The MDD region code, for finding the region at a tapped point.
+  final String? code;
 
   final List<List<MapCoordinate>> rings;
   final DistributionStatus status;
@@ -31,6 +37,7 @@ typedef DistributionPoint = ({
   MapCoordinate location,
   DistributionStatus status,
   int? level,
+  String code,
 });
 
 class DistributionBounds {
@@ -57,6 +64,56 @@ class DistributionMapData {
   final List<DistributionPolygon> polygons;
   final DistributionBounds? bounds;
   final List<DistributionPoint> markers;
+
+  /// The MDD region code drawn at a point, or null over open sea and
+  /// unshaded land. Markers within [tolerance] degrees win over polygons, as
+  /// they are drawn on top and are hard to hit exactly.
+  String? regionAt(double longitude, double latitude, {double tolerance = 0}) {
+    // Maps that repeat the world report longitudes past 180.
+    final lon = (longitude + 180) % 360 - 180;
+    final shrink = math.cos(latitude * math.pi / 180);
+    String? nearest;
+    var nearestDistance = tolerance;
+    for (final marker in markers) {
+      var dx = (marker.location.longitude - lon).abs();
+      if (dx > 180) dx = 360 - dx;
+      final dy = marker.location.latitude - latitude;
+      final distance = math.sqrt(dx * dx * shrink * shrink + dy * dy);
+      if (distance <= nearestDistance) {
+        nearest = marker.code;
+        nearestDistance = distance;
+      }
+    }
+    if (nearest != null) return nearest;
+    for (final polygon in polygons) {
+      if (polygon.code == null || polygon.rings.isEmpty) continue;
+      if (_isInside(polygon.rings.first, lon, latitude) &&
+          !polygon.rings
+              .skip(1)
+              .any((hole) => _isInside(hole, lon, latitude))) {
+        return polygon.code;
+      }
+    }
+    return null;
+  }
+
+  /// Whether a ring encloses a point, by counting the edges to its east.
+  static bool _isInside(List<MapCoordinate> ring, double lon, double lat) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      final a = ring[i];
+      final b = ring[j];
+      if ((a.latitude > lat) != (b.latitude > lat) &&
+          lon <
+              (b.longitude - a.longitude) *
+                      (lat - a.latitude) /
+                      (b.latitude - a.latitude) +
+                  a.longitude) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
 
   Map<String, dynamic> get featureCollection => {
     'type': 'FeatureCollection',
@@ -121,6 +178,7 @@ class TopoJsonParser {
       ).entries)
         for (final rings in shapes)
           DistributionPolygon(
+            code: code,
             rings: rings,
             status: knownCountries.contains(code)
                 ? DistributionStatus.known
@@ -146,6 +204,7 @@ class TopoJsonParser {
         final props = feature['properties'];
         final code = props is Map ? props['mdd_code'] : null;
         final xy = feature['coordinates'];
+        if (code is! String) continue;
         if (!records.containsKey(code) && !levels.containsKey(code)) continue;
         if (xy is! List || xy.length < 2 || xy[0] is! num || xy[1] is! num) {
           continue;
@@ -160,6 +219,7 @@ class TopoJsonParser {
               ? DistributionStatus.predicted
               : DistributionStatus.known,
           level: levels[code],
+          code: code,
         ));
       }
     }
@@ -182,6 +242,7 @@ class TopoJsonParser {
       ).entries)
         for (final rings in shapes)
           DistributionPolygon(
+            code: code,
             rings: rings,
             status: DistributionStatus.known,
             level: levels[code],

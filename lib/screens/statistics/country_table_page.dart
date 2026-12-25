@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/shared/rule_filter_panel.dart';
 import 'package:mdd/screens/statistics/chart_export_dialog.dart';
-import 'package:mdd/screens/statistics/country_species_page.dart';
+import 'package:mdd/screens/country/country_page.dart';
 import 'package:mdd/screens/statistics/paged_table.dart';
 import 'package:mdd/screens/statistics/table_filter_bar.dart';
 import 'package:mdd/services/export.dart';
@@ -320,14 +320,10 @@ class _CountryTableSource extends DataTableSource {
       cells: [
         DataCell(
           InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CountrySpeciesPage(countryData: item),
-                ),
-              );
-            },
+            onTap: () => openCountryPage(
+              context,
+              regionCode(item.countryName) ?? item.countryName,
+            ),
             child: Text(
               item.countryName,
               style: TextStyle(

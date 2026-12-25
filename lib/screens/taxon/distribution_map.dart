@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart' as flutter_map;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart' as latlong;
 import 'package:maplibre/maplibre.dart';
+import 'package:mdd/screens/country/country_page.dart';
 import 'package:mdd/screens/shared/card.dart';
 import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
 import 'package:mdd/screens/shared/maps/map_controls.dart';
@@ -69,7 +72,7 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
     return CommonCard(
       title: 'Distribution Map',
       description:
-          'Shading and markers identify countries and territories. They do not show exact ranges or observation sites.',
+          'Shading and markers identify countries and territories. They do not show exact ranges or observation sites. Select one to see its mammals.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -109,7 +112,10 @@ class _DistributionMapState extends ConsumerState<DistributionMap> {
     if (data == null) return const SizedBox.shrink();
     return FullscreenMap(
       legend: hasPredicted ? const _DistributionLegend() : null,
-      child: DistributionMapView(data: data),
+      child: DistributionMapView(
+        data: data,
+        onRegionTap: (code) => openCountryPage(context, code),
+      ),
     );
   }
 
@@ -162,7 +168,11 @@ class DistributionMapView extends ConsumerWidget {
     required this.data,
     this.levelColors,
     this.worldView = false,
+    this.onRegionTap,
   });
+
+  /// Called with the MDD region code of a tapped country or territory.
+  final ValueChanged<String>? onRegionTap;
 
   final bool worldView;
 
@@ -174,10 +184,15 @@ class DistributionMapView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(mapRendererProvider) == MapRenderer.mapLibre
-        ? _MapLibreDistributionMap(data: data, levelColors: levelColors)
+        ? _MapLibreDistributionMap(
+            data: data,
+            levelColors: levelColors,
+            onRegionTap: onRegionTap,
+          )
         : _FlutterMapDistributionMap(
             key: ObjectKey(data),
             worldView: worldView,
+            onRegionTap: onRegionTap,
             data: data,
             levelColors: levelColors,
           );
@@ -185,7 +200,13 @@ class DistributionMapView extends ConsumerWidget {
 }
 
 class _MapLibreDistributionMap extends ConsumerWidget {
-  const _MapLibreDistributionMap({required this.data, this.levelColors});
+  const _MapLibreDistributionMap({
+    required this.data,
+    this.levelColors,
+    this.onRegionTap,
+  });
+
+  final ValueChanged<String>? onRegionTap;
 
   final DistributionMapData data;
   final List<Color>? levelColors;
@@ -211,6 +232,7 @@ class _MapLibreDistributionMap extends ConsumerWidget {
         return _MapLibreViewport(
           key: ValueKey(value.json.hashCode),
           data: data,
+          onRegionTap: onRegionTap,
           style: value,
         );
       },
@@ -219,7 +241,14 @@ class _MapLibreDistributionMap extends ConsumerWidget {
 }
 
 class _MapLibreViewport extends StatefulWidget {
-  const _MapLibreViewport({super.key, required this.data, required this.style});
+  const _MapLibreViewport({
+    super.key,
+    required this.data,
+    required this.style,
+    this.onRegionTap,
+  });
+
+  final ValueChanged<String>? onRegionTap;
 
   final DistributionMapData data;
   final DistributionMapStyle style;
@@ -277,7 +306,13 @@ class _MapLibreViewportState extends State<_MapLibreViewport> {
             _readiness.markStyleLoaded();
             _initializeCamera();
           },
-          children: const [Positioned.fill(child: MapLibreGestureSurface())],
+          children: [
+            Positioned.fill(
+              child: MapLibreGestureSurface(
+                onTap: widget.onRegionTap == null ? null : _handleTap,
+              ),
+            ),
+          ],
         ),
       ),
       Positioned(
@@ -296,6 +331,16 @@ class _MapLibreViewportState extends State<_MapLibreViewport> {
       ),
     ],
   );
+
+  void _handleTap(Geographic location, double zoom) {
+    final code = widget.data.regionAt(
+      location.lon,
+      location.lat,
+      // MapLibre's zoom levels are for 512 px tiles.
+      tolerance: _tapTolerance(zoom, tileSize: 512),
+    );
+    if (code != null) widget.onRegionTap?.call(code);
+  }
 
   Future<void> _initializeCamera() async {
     if (!_readiness.claimInitialCamera()) return;
@@ -346,6 +391,11 @@ class _MapLibreViewportState extends State<_MapLibreViewport> {
   }
 }
 
+/// How far from a territory's marker a tap still counts, in degrees: about a
+/// fingertip on screen at any zoom.
+double _tapTolerance(double zoom, {required int tileSize}) =>
+    12 * 360 / (tileSize * math.pow(2, zoom));
+
 /// The distribution drawn with `flutter_map`: the only renderer on desktop,
 /// and the stand-in for a MapLibre map that failed on mobile.
 ///
@@ -359,7 +409,9 @@ class _FlutterMapDistributionMap extends ConsumerStatefulWidget {
     required this.data,
     this.levelColors,
     required this.worldView,
+    this.onRegionTap,
   });
+  final ValueChanged<String>? onRegionTap;
   final bool worldView;
 
   final DistributionMapData data;
@@ -373,6 +425,26 @@ class _FlutterMapDistributionMap extends ConsumerStatefulWidget {
 class _FlutterMapDistributionMapState
     extends ConsumerState<_FlutterMapDistributionMap> {
   final _controller = flutter_map.MapController();
+
+  /// Whether the mouse is over a region that opens on click.
+  final _isOverRegion = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _isOverRegion.dispose();
+    super.dispose();
+  }
+
+  String? _regionAt(latlong.LatLng point) => widget.data.regionAt(
+    point.longitude,
+    point.latitude,
+    tolerance: _tapTolerance(_controller.camera.zoom, tileSize: 256),
+  );
+
+  void _handleTap(latlong.LatLng point) {
+    final code = _regionAt(point);
+    if (code != null) widget.onRegionTap?.call(code);
+  }
 
   @override
   Widget build(
@@ -410,84 +482,100 @@ class _FlutterMapDistributionMapState
       final loadedStyle = vectorStyle?.value;
       return Stack(
         children: [
-          flutter_map.FlutterMap(
-            mapController: _controller,
-            options: flutter_map.MapOptions(
-              initialCenter: const latlong.LatLng(18, 0),
-              initialZoom: 1,
-              // The default is a light grey, which shows as the sea on the
-              // dark offline map.
-              backgroundColor: colorScheme.surface,
-              minZoom: 0,
-              maxZoom: 16,
-              interactionOptions: const flutter_map.InteractionOptions(
-                flags:
-                    flutter_map.InteractiveFlag.all &
-                    ~flutter_map.InteractiveFlag.rotate,
-              ),
-              initialCameraFit: fit,
+          ValueListenableBuilder(
+            valueListenable: _isOverRegion,
+            builder: (context, isOverRegion, map) => MouseRegion(
+              cursor: isOverRegion
+                  ? SystemMouseCursors.click
+                  : MouseCursor.defer,
+              child: map,
             ),
-            children: [
-              ColoredBox(color: colorScheme.surface),
-              if (loadedStyle != null)
-                vmt.VectorTileLayer(
-                  theme: loadedStyle.theme,
-                  sprites: loadedStyle.sprites,
-                  tileProviders: loadedStyle.providers,
-                )
-              else
+            child: flutter_map.FlutterMap(
+              mapController: _controller,
+              options: flutter_map.MapOptions(
+                initialCenter: const latlong.LatLng(18, 0),
+                initialZoom: 1,
+                // The default is a light grey, which shows as the sea on the
+                // dark offline map.
+                backgroundColor: colorScheme.surface,
+                minZoom: 0,
+                maxZoom: 16,
+                interactionOptions: const flutter_map.InteractionOptions(
+                  flags:
+                      flutter_map.InteractiveFlag.all &
+                      ~flutter_map.InteractiveFlag.rotate,
+                ),
+                initialCameraFit: fit,
+                onTap: widget.onRegionTap == null
+                    ? null
+                    : (_, point) => _handleTap(point),
+                onPointerHover: widget.onRegionTap == null
+                    ? null
+                    : (_, point) =>
+                          _isOverRegion.value = _regionAt(point) != null,
+              ),
+              children: [
+                ColoredBox(color: colorScheme.surface),
+                if (loadedStyle != null)
+                  vmt.VectorTileLayer(
+                    theme: loadedStyle.theme,
+                    sprites: loadedStyle.sprites,
+                    tileProviders: loadedStyle.providers,
+                  )
+                else
+                  flutter_map.PolygonLayer(
+                    polygons: [
+                      for (final polygon in snapshot.data!)
+                        flutter_map.Polygon(
+                          points: polygon.points,
+                          holePointsList: polygon.holes,
+                          color: colorScheme.surfaceContainerHighest,
+                          borderColor: colorScheme.outlineVariant,
+                          borderStrokeWidth: 0.6,
+                        ),
+                    ],
+                  ),
                 flutter_map.PolygonLayer(
                   polygons: [
-                    for (final polygon in snapshot.data!)
+                    for (final polygon in widget.data.polygons)
                       flutter_map.Polygon(
-                        points: polygon.points,
-                        holePointsList: polygon.holes,
-                        color: colorScheme.surfaceContainerHighest,
-                        borderColor: colorScheme.outlineVariant,
-                        borderStrokeWidth: 0.6,
+                        points: [
+                          for (final point in polygon.rings.first)
+                            latlong.LatLng(point.latitude, point.longitude),
+                        ],
+                        holePointsList: [
+                          for (final ring in polygon.rings.skip(1))
+                            [
+                              for (final point in ring)
+                                latlong.LatLng(point.latitude, point.longitude),
+                            ],
+                        ],
+                        color: _fillColor(polygon),
+                        borderColor: _outlineColor(polygon.status),
+                        borderStrokeWidth: widget.levelColors == null ? 1 : 0.5,
                       ),
                   ],
                 ),
-              flutter_map.PolygonLayer(
-                polygons: [
-                  for (final polygon in widget.data.polygons)
-                    flutter_map.Polygon(
-                      points: [
-                        for (final point in polygon.rings.first)
-                          latlong.LatLng(point.latitude, point.longitude),
-                      ],
-                      holePointsList: [
-                        for (final ring in polygon.rings.skip(1))
-                          [
-                            for (final point in ring)
-                              latlong.LatLng(point.latitude, point.longitude),
-                          ],
-                      ],
-                      color: _fillColor(polygon),
-                      borderColor: _outlineColor(polygon.status),
-                      borderStrokeWidth: widget.levelColors == null ? 1 : 0.5,
-                    ),
-                ],
-              ),
-              if (widget.data.markers.isNotEmpty)
-                flutter_map.CircleLayer(
-                  circles: [
-                    for (final marker in widget.data.markers)
-                      flutter_map.CircleMarker(
-                        point: latlong.LatLng(
-                          marker.location.latitude,
-                          marker.location.longitude,
+                if (widget.data.markers.isNotEmpty)
+                  flutter_map.CircleLayer(
+                    circles: [
+                      for (final marker in widget.data.markers)
+                        flutter_map.CircleMarker(
+                          point: latlong.LatLng(
+                            marker.location.latitude,
+                            marker.location.longitude,
+                          ),
+                          radius: widget.levelColors == null ? 5 : 3,
+                          borderColor: Colors.white,
+                          borderStrokeWidth: 1,
+                          color:
+                              widget.levelColors?[marker.level ?? 0] ??
+                              _statusOutlineColor(marker.status),
                         ),
-                        radius: widget.levelColors == null ? 5 : 3,
-                        borderColor: Colors.white,
-                        borderStrokeWidth: 1,
-                        color:
-                            widget.levelColors?[marker.level ?? 0] ??
-                            _statusOutlineColor(marker.status),
-                      ),
-                  ],
-                ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           ),
           Positioned(
             left: 8,

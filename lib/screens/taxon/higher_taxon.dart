@@ -1,15 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mdd/screens/explore/tree_view.dart';
+import 'package:mdd/screens/country/country_page.dart';
 import 'package:mdd/screens/gallery/mil_full_screen_view.dart';
 import 'package:mdd/screens/home/stats.dart';
 import 'package:mdd/screens/search/fields.dart';
 import 'package:mdd/screens/shared/card.dart';
+import 'package:mdd/screens/shared/iucn_status_bar.dart';
+import 'package:mdd/screens/shared/section_tabs.dart';
+import 'package:mdd/screens/shared/taxon_tree_card.dart';
 import 'package:mdd/screens/shared/loadings.dart';
 import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
 import 'package:mdd/screens/shared/maps/map_controls.dart';
-import 'package:mdd/screens/statistics/chart_palette.dart';
 import 'package:mdd/screens/taxon/distribution_map.dart';
 import 'package:mdd/screens/taxon/external_resources.dart';
 import 'package:mdd/services/common_names.dart';
@@ -17,7 +19,7 @@ import 'package:mdd/services/database/mdd_query.dart';
 import 'package:mdd/services/distribution_map_style.dart';
 import 'package:mdd/services/higher_taxon.dart';
 import 'package:mdd/services/providers/species.dart';
-import 'package:mdd/services/species_list.dart';
+import 'package:mdd/services/regions.dart';
 import 'package:mdd/services/taxon_tree.dart';
 import 'package:mdd/screens/shared/home_button.dart';
 
@@ -131,7 +133,7 @@ class _HigherTaxonPageState extends ConsumerState<HigherTaxonPage> {
     final tree = data.tree;
     final rows = flattenVisible(tree, _expanded!);
     final summary = _TaxonSummary(taxon: _taxon, data: data);
-    final treeHeader = _TreeHeader(
+    final treeHeader = TaxonTreeHeader(
       rootName: widget.name,
       isItalic: widget.rank.isItalic,
       isAllExpanded:
@@ -140,7 +142,7 @@ class _HigherTaxonPageState extends ConsumerState<HigherTaxonPage> {
         _expanded = _expanded!.containsAll(_parentKeys) ? {} : {..._parentKeys};
       }),
     );
-    final treeSliver = _TreeSliver(
+    final treeSliver = TaxonTreeSliver(
       header: treeHeader,
       rows: rows,
       expanded: _expanded!,
@@ -161,12 +163,13 @@ class _HigherTaxonPageState extends ConsumerState<HigherTaxonPage> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               sliver: SliverToBoxAdapter(
-                child: _SectionTabs(
-                  sections: _Section.values,
-                  current: _section,
+                child: SectionTabs(
+                  sections: _sections,
+                  index: _section.index,
                   // Phones show the tabs as icons, filling the width.
                   compact: constraints.maxWidth < 600,
-                  onChanged: (section) => setState(() => _section = section),
+                  onChanged: (index) =>
+                      setState(() => _section = _Section.values[index]),
                 ),
               ),
             ),
@@ -220,10 +223,11 @@ class _HigherTaxonPageState extends ConsumerState<HigherTaxonPage> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               sliver: SliverToBoxAdapter(
-                child: _SectionTabs(
-                  sections: _Section.values,
-                  current: _section,
-                  onChanged: (section) => setState(() => _section = section),
+                child: SectionTabs(
+                  sections: _sections,
+                  index: _section.index,
+                  onChanged: (index) =>
+                      setState(() => _section = _Section.values[index]),
                 ),
               ),
             ),
@@ -371,49 +375,10 @@ enum _Section {
   final IconData icon;
 }
 
-/// The section tabs under the header band.
-class _SectionTabs extends StatelessWidget {
-  const _SectionTabs({
-    required this.sections,
-    required this.current,
-    required this.onChanged,
-    this.compact = false,
-  });
-
-  final List<_Section> sections;
-  final _Section current;
-  final ValueChanged<_Section> onChanged;
-
-  /// Icons only, spread across the width, for small screens.
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final int index = sections.indexOf(current);
-    return DefaultTabController(
-      // Rebuilt with the page's tab, so the indicator always matches.
-      key: ValueKey(index),
-      length: sections.length,
-      initialIndex: index,
-      child: TabBar(
-        isScrollable: !compact,
-        tabAlignment: compact ? TabAlignment.fill : TabAlignment.start,
-        onTap: (index) => onChanged(sections[index]),
-        tabs: [
-          for (final section in sections)
-            compact
-                ? Tab(
-                    icon: Tooltip(
-                      message: section.label,
-                      child: Icon(section.icon, semanticLabel: section.label),
-                    ),
-                  )
-                : Tab(text: section.label),
-        ],
-      ),
-    );
-  }
-}
+final List<PageSection> _sections = [
+  for (final section in _Section.values)
+    (label: section.label, icon: section.icon),
+];
 
 /// Living species per country as a heatmap, with the countries holding the
 /// most and a note on predicted records.
@@ -513,6 +478,7 @@ class _SpeciesHeatmapCard extends ConsumerWidget {
                   child: DistributionMapView(
                     data: heatmap.data,
                     levelColors: colors,
+                    onRegionTap: (code) => openCountryPage(context, code),
                   ),
                 ),
               ),
@@ -545,8 +511,12 @@ class _SpeciesHeatmapCard extends ConsumerWidget {
               for (final MapEntry(key: country, value: total) in counts.top(8))
                 Tooltip(
                   message: _countBreakdown(counts.byCountry[country]!),
-                  child: Chip(
+                  child: ActionChip(
                     visualDensity: VisualDensity.compact,
+                    onPressed: () => openCountryPage(
+                      context,
+                      regionCode(country) ?? country,
+                    ),
                     label: Text('$country · $total'),
                   ),
                 ),
@@ -1052,7 +1022,6 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final iucn = stats.iucnCounts;
     return CommonCard(
       title: 'Conservation and range',
       child: Padding(
@@ -1060,73 +1029,7 @@ class _StatusCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'IUCN Red List status',
-              style: textTheme.labelLarge?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 6),
-            if (iucn.isEmpty)
-              Text('No assessments', style: textTheme.bodyMedium)
-            else ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  height: 12,
-                  child: Row(
-                    children: [
-                      for (final entry in iucn)
-                        Expanded(
-                          flex: entry.value,
-                          child: Tooltip(
-                            message:
-                                '${matchIUCNStatus(entry.key)}: ${entry.value}',
-                            child: Container(
-                              color: ChartPalette.getIucnColor(
-                                entry.key,
-                                context,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  for (final entry in iucn)
-                    Tooltip(
-                      message: matchIUCNStatus(entry.key),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: ChartPalette.getIucnColor(
-                                entry.key,
-                                context,
-                              ),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${entry.key} ${entry.value}',
-                            style: textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
+            IucnStatusBar(counts: stats.iucnCounts),
             if (stats.realms.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
@@ -1150,110 +1053,6 @@ class _StatusCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _TreeHeader extends StatelessWidget {
-  const _TreeHeader({
-    required this.rootName,
-    required this.isItalic,
-    required this.isAllExpanded,
-    required this.onExpandToggle,
-  });
-
-  final String rootName;
-  final bool isItalic;
-  final bool isAllExpanded;
-  final VoidCallback onExpandToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Full classification',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: isAllExpanded ? 'Collapse all' : 'Expand all',
-                onPressed: onExpandToggle,
-                icon: Icon(
-                  isAllExpanded ? Icons.unfold_less : Icons.unfold_more,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            rootName,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              fontStyle: isItalic ? FontStyle.italic : FontStyle.normal,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The classification tree in a card, as lazily built slivers so large
-/// orders such as Rodentia scroll smoothly.
-class _TreeSliver extends StatelessWidget {
-  const _TreeSliver({
-    required this.header,
-    required this.rows,
-    required this.expanded,
-    required this.onToggle,
-  });
-
-  final Widget header;
-  final List<VisibleTaxonRow> rows;
-  final Set<String> expanded;
-  final ValueChanged<String> onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return DecoratedSliver(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withAlpha(120),
-          width: 1,
-        ),
-      ),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SliverToBoxAdapter(child: header),
-          SliverPadding(
-            padding: const EdgeInsets.only(bottom: 12),
-            sliver: SliverList.builder(
-              itemCount: rows.length,
-              itemBuilder: (context, index) {
-                final row = rows[index];
-                return TaxonTreeRow(
-                  key: ValueKey(row.node.key),
-                  row: row,
-                  isExpanded: expanded.contains(row.node.key),
-                  onToggle: onToggle,
-                );
-              },
-            ),
-          ),
-        ],
       ),
     );
   }

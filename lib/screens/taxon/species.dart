@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mdd/screens/country/country_distribution_text.dart';
 import 'package:mdd/screens/taxon/mil_images.dart';
 import 'package:mdd/screens/taxon/distribution_map.dart';
 import 'package:mdd/screens/taxon/external_resources.dart';
@@ -319,10 +320,7 @@ class SpeciesInfoList extends StatelessWidget {
           title: 'Biogeographic realm',
           content: taxonData.biogeographicRealm,
         ),
-        ContentText(
-          title: 'Country distribution',
-          content: taxonData.countryDistribution,
-        ),
+        CountryDistributionText(distribution: taxonData.countryDistribution),
         ContentText(
           title: 'Subregion distribution',
           content: taxonData.subregionDistribution,

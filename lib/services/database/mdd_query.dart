@@ -416,11 +416,13 @@ class MddQuery extends DatabaseAccessor<AppDatabase> with _$MddQueryMixin {
   }
 
   Future<List<TaxonomyData>> getTaxonomyForCountryStats() async {
-    return (select(taxonomy)..where(
-          (tbl) =>
-              tbl.countryDistribution.isNotNull() &
-              tbl.countryDistribution.isNotValue(''),
-        ))
+    return (select(taxonomy)
+          ..where(
+            (tbl) =>
+                tbl.countryDistribution.isNotNull() &
+                tbl.countryDistribution.isNotValue(''),
+          )
+          ..orderBy([(tbl) => OrderingTerm.asc(tbl.phylosort)]))
         .get();
   }
 }

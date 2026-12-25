@@ -7,11 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/services/database/database.dart' as db;
 import 'package:mdd/services/database/mdd_query.dart';
+import 'package:mdd/services/country.dart';
 import 'package:mdd/services/higher_taxon.dart';
 import 'package:mdd/services/rule_filter.dart';
 import 'package:mdd/services/providers/database.dart';
 import 'package:mdd/services/taxon_tree.dart';
 import 'package:mdd/services/natural_earth.dart';
+import 'package:mdd/services/topojson_parser.dart';
 
 final searchDatabaseProvider =
     AsyncNotifierProvider<SearchDatabase, List<MainTaxonomyData>>(
@@ -282,3 +284,20 @@ final higherTaxonHeatmapProvider = FutureProvider.autoDispose
         topology: await loadMddRegionTopology(),
       );
     });
+
+/// Species and statistics for a country or territory, by MDD region code.
+final countryProvider = FutureProvider.autoDispose.family<CountryData, String>((
+  ref,
+  code,
+) async {
+  final rows = await MddQuery(
+    ref.watch(databaseProvider),
+  ).getTaxonomyForCountryStats();
+  return CountryData.fromRows(code, rows);
+});
+
+/// The outline of a country or territory, or null when the map has none.
+final countryMapProvider = FutureProvider.autoDispose
+    .family<DistributionMapData?, String>(
+      (ref, code) async => countryMapData(await loadMddRegionTopology(), code),
+    );

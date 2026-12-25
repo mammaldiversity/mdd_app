@@ -60,8 +60,8 @@ LazyDatabase _openConnection() {
       // Every app update ships a new bundled database (MDD, MIL, schema
       // fixes), so always replace it rather than trying to merge.
       reason = 'app updated (${installedFor ?? 'unknown'} -> $bundledId)';
-    } else if (!_isReadable(file)) {
-      reason = 'unreadable';
+    } else if (!isDatabaseCurrent(file)) {
+      reason = 'unreadable or built with an older schema';
     }
 
     if (reason != null) {
@@ -106,11 +106,16 @@ Future<String> _bundledDataId() async {
   }
 }
 
-bool _isReadable(File file) {
+/// Whether [file] opens and has the tables and columns the app queries. A
+/// copy built before a schema change can carry the same data stamp as the
+/// bundled database, so the stamp alone does not catch it.
+@visibleForTesting
+bool isDatabaseCurrent(File file) {
   try {
     final db = sqlite3.sqlite3.open(file.path);
     try {
-      db.select('SELECT count(*) FROM milData');
+      db.select('SELECT hybridStatus, milSciName FROM milData LIMIT 1');
+      db.select('SELECT milId, mddId FROM milHybridParent LIMIT 1');
       db.select('SELECT version FROM mddInfo');
       return true;
     } finally {

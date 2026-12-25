@@ -11,7 +11,10 @@ Set<Factory<OneSequenceGestureRecognizer>> mapLibreGestureRecognizers() => {
 };
 
 class MapLibreGestureSurface extends StatefulWidget {
-  const MapLibreGestureSurface({super.key});
+  const MapLibreGestureSurface({super.key, this.onTap});
+
+  /// Called with the tapped place and the map's zoom.
+  final void Function(Geographic location, double zoom)? onTap;
 
   @override
   State<MapLibreGestureSurface> createState() => _MapLibreGestureSurfaceState();
@@ -27,10 +30,20 @@ class _MapLibreGestureSurfaceState extends State<MapLibreGestureSurface> {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       trackpadScrollCausesScale: true,
+      onTapUp: widget.onTap == null ? null : _handleTapUp,
       onScaleStart: (_) => _lastScale = 1,
       onScaleUpdate: _handleScaleUpdate,
     ),
   );
+
+  void _handleTapUp(TapUpDetails details) {
+    final controller = MapController.maybeOf(context);
+    if (controller == null) return;
+    widget.onTap?.call(
+      controller.toLngLat(details.localPosition),
+      controller.getCamera().zoom,
+    );
+  }
 
   void _handlePointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;

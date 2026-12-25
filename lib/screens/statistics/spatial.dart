@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mdd/screens/shared/maps/fullscreen_map.dart';
 import 'package:mdd/screens/statistics/chart_palette.dart';
-import 'package:mdd/screens/statistics/country_species_page.dart';
+import 'package:mdd/screens/country/country_page.dart';
 import 'package:mdd/screens/statistics/stat_table_page.dart';
 import 'package:mdd/screens/statistics/panel.dart';
 import 'package:mdd/screens/statistics/stats_picker.dart';
 import 'package:mdd/screens/taxon/distribution_map.dart';
+import 'package:mdd/services/country.dart';
 import 'package:mdd/services/distribution_map_style.dart';
 import 'package:mdd/services/natural_earth.dart';
 import 'package:mdd/services/providers/database.dart';
@@ -272,7 +273,7 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
               StatTableRow(
                 searchText: r.name,
                 values: [r.name, for (final field in fields.values) field(r)],
-                onTap: (ctx) => _open(ctx, r),
+                onTap: (ctx) => openCountryPage(ctx, r.code),
               ),
           ],
         ),
@@ -281,12 +282,6 @@ class _SpatialState extends ConsumerState<SpatialExplorer>
   }
 }
 
-void _open(BuildContext context, RegionSummary r) => Navigator.push(
-  context,
-  MaterialPageRoute<void>(
-    builder: (_) => CountrySpeciesPage(countryData: r.details),
-  ),
-);
 String _value(SpatialFilter f, RegionSummary r) {
   final v = f.value(r);
   if (v == null) return 'No data';
@@ -305,12 +300,12 @@ class _RegionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = row;
-    void subset(bool predicted) => _open(
+    void subset(bool predicted) => openCountryPage(
       context,
-      RegionSummary(
-        r.code,
-        r.rows.where((item) => item.predicted == predicted).toList(),
-      ),
+      r.code,
+      filter: predicted
+          ? CountrySpeciesFilter.predicted
+          : CountrySpeciesFilter.known,
     );
     final theme = Theme.of(context);
     final known = ChartPalette.barColor(context);
@@ -318,7 +313,7 @@ class _RegionBar extends StatelessWidget {
         ? const Color(0xffffbc54)
         : const Color(0xffa85b00);
     return InkWell(
-      onTap: () => _open(context, r),
+      onTap: () => openCountryPage(context, r.code),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Column(
@@ -472,6 +467,7 @@ class _RegionMap extends ConsumerWidget {
                           data: data,
                           levelColors: colors,
                           worldView: true,
+                          onRegionTap: (code) => openCountryPage(context, code),
                         ),
                       ),
                     ),

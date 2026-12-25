@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Add a statistics overview to country pages: living, extinct, endemic, and threatened species, species by order and family, IUCN status, biogeographic realms, and the countries sharing the most species. Species and the classification have their own tabs, and species can be searched by column and filtered with rules.
+- Select a country on a map, or its name on species, taxon, and statistics pages, to open its page.
+
+### Fixed
+
+- Replace an installed database that was built with an older schema. It made images fail to load with "no such table: milHybridParent".
+
 ## [1.7.1] 2026-12-05
 
 ### Changed

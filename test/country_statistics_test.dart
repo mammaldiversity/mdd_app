@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mdd/screens/statistics/country_species_page.dart';
+import 'package:mdd/screens/country/country_page.dart';
 import 'package:mdd/screens/statistics/country_table_page.dart';
+import 'package:mdd/services/country.dart';
 import 'package:mdd/services/providers/species.dart';
 import 'package:mdd/services/providers/statistics.dart';
 import 'package:mdd/services/statistics.dart';
@@ -125,7 +126,7 @@ void main() {
       expect(find.text('Indonesia'), findsNothing);
     });
 
-    testWidgets('tapping country navigates to CountrySpeciesPage', (
+    testWidgets('tapping country navigates to CountryPage', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(1600, 1200);
@@ -148,7 +149,9 @@ void main() {
         ProviderScope(
           overrides: [
             countryDiversityStatsProvider.overrideWith((ref) => mockData),
-            mainTaxonomyDataProvider([1]).overrideWith((ref) async => []),
+            countryProvider(
+              'ID',
+            ).overrideWith((ref) async => CountryData.fromRows('ID', const [])),
           ],
           child: const MaterialApp(home: CountryTablePage()),
         ),
@@ -159,7 +162,7 @@ void main() {
       await tester.tap(find.text('Indonesia'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CountrySpeciesPage), findsOneWidget);
+      expect(tester.widget<CountryPage>(find.byType(CountryPage)).code, 'ID');
       expect(find.text('Indonesia'), findsWidgets);
     });
 

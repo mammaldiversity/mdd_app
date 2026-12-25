@@ -98,15 +98,6 @@ class RegionSummary {
   late final int orders = _distinct((r) => r.order);
   late final int families = _distinct((r) => r.family);
   late final int genera = _distinct((r) => r.genus);
-  CountryDiversityData get details => CountryDiversityData(
-    countryName: name,
-    totalOrders: orders,
-    totalFamilies: families,
-    totalGenera: genera,
-    totalLivingSpecies: living,
-    totalExtinctSpecies: extinct,
-    speciesIds: rows.map((r) => r.id).toList(),
-  );
 }
 
 typedef SpatialFilter = ({
